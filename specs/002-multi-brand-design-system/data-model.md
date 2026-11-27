@@ -24,7 +24,7 @@ A brand file is a W3C DTCG 2025.10 document. Brand-schema version 1 **requires**
 |-------|------|------|
 | `id` | string | Required. Matches `^[a-z0-9_]+$`, and is unique among the brands an app loads. Only the Widgetbook checks uniqueness; an app that loads several brands keeps their ids unique. |
 | `name` | string | Required and non-empty. It is the display name, for example in the Widgetbook switcher |
-| `schemaVersion` | integer | Required. Must be in `DsBrandFile.supportedSchemaVersions`, which is `{1}` in 0.2.0 |
+| `schemaVersion` | integer | Required. Must be in `DsBrandParser.supportedSchemaVersions`, which is `{1}` in 0.2.0 |
 
 ## Entities
 
@@ -128,14 +128,13 @@ Seven `TextStyle`s: `display`, `headline`, `title`, `body`, `bodyStrong`, `label
 
 ### Brand file parsing
 
-- **`DsBrandFile`**: static `parseJson(String)`, static `parseMap(Map<String, Object?>)`, and the `supportedSchemaVersions` set.
-- **`DsBrandParseResult`** (sealed): either `DsBrandParseSuccess`, whose `DsBrandParseSuccess.brand` is the parsed `DsBrand`, or `DsBrandParseFailure`, whose `DsBrandParseFailure.exception` is the `DsBrandFileException` that lists every problem.
-- **`DsBrandFileException`** (`implements Exception`): `problems` (`List<DsBrandFileProblem>`, never empty), and a `toString` that lists every problem.
-- **`DsBrandFileProblem`**:
+- **`DsBrandParser`**: static `parseJson(String)`, static `parseMap(Map<String, Object?>)`, and the `supportedSchemaVersions` set.
+- **`DsBrandParseResult`** (sealed): either `DsBrandParseSuccess`, whose `DsBrandParseSuccess.brand` is the parsed `DsBrand`, or `DsBrandParseFailure`, whose `DsBrandParseFailure.exceptions` is a `List<DsBrandParseException>` with one exception per problem, never empty, ordered by path.
+- **`DsBrandParseException`** (`implements Exception`), one problem:
   - `path`: the DTCG dot path. It is empty for whole-file problems. Metadata problems use `$extensions.com.github.eugeniotesio.design_system.<field>`.
-  - `type`: a `DsBrandFileProblemType`.
+  - `type`: a `DsBrandParseExceptionType`.
   - `message`: a human-readable explanation, which never contains the file's raw contents beyond the offending value.
-- **`DsBrandFileProblemType`**: `malformedFile`, `missingToken`, `wrongType`, `invalidValue`, `unresolvedReference`, `circularReference`, `unsupportedFormat`, `unsupportedSchemaVersion`.
+- **`DsBrandParseExceptionType`** (in the exception's file, like Foundations' `ApiExceptionType`): `malformedFile`, `missingToken`, `wrongType`, `invalidValue`, `unresolvedReference`, `circularReference`, `unsupportedFormat`, `unsupportedSchemaVersion`.
 
 **Validation order**: the parser runs four phases and collects problems in each before it reports (SC-005):
 1. **Read the JSON.** If this fails, the report has a single `malformedFile` problem and stops.

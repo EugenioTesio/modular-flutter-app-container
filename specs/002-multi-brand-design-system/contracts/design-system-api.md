@@ -36,7 +36,7 @@ final class DsBrand {
 ## Brand files
 
 ```dart
-abstract final class DsBrandFile {
+abstract final class DsBrandParser {
   static const Set<int> supportedSchemaVersions = {1};
   static DsBrandParseResult parseJson(String json);
   static DsBrandParseResult parseMap(Map<String, Object?> map);
@@ -44,23 +44,20 @@ abstract final class DsBrandFile {
 
 sealed class DsBrandParseResult { const DsBrandParseResult(); }
 final class DsBrandParseSuccess extends DsBrandParseResult { const DsBrandParseSuccess(this.brand); final DsBrand brand; }
-final class DsBrandParseFailure extends DsBrandParseResult { const DsBrandParseFailure(this.exception); final DsBrandFileException exception; }
-
-// lib/src/exceptions/ds_brand_file_exception.dart
-final class DsBrandFileException implements Exception {
-  const DsBrandFileException(this.problems);   // never empty
-  final List<DsBrandFileProblem> problems;
+final class DsBrandParseFailure extends DsBrandParseResult {
+  const DsBrandParseFailure(this.exceptions);   // never empty
+  final List<DsBrandParseException> exceptions; // one per problem, ordered by path
 }
 
-@immutable
-final class DsBrandFileProblem {
-  const DsBrandFileProblem({required this.path, required this.type, required this.message});
+// lib/src/exceptions/ds_brand_parse_exception.dart
+final class DsBrandParseException implements Exception {
+  const DsBrandParseException({required this.path, required this.type, required this.message});
   final String path;               // DTCG dot path; '' for whole-file problems
-  final DsBrandFileProblemType type;
-  final String message;
+  final DsBrandParseExceptionType type;
+  final String message;            // safe to log
 }
 
-enum DsBrandFileProblemType {
+enum DsBrandParseExceptionType {
   malformedFile, missingToken, wrongType, invalidValue,
   unresolvedReference, circularReference, unsupportedFormat, unsupportedSchemaVersion,
 }
@@ -81,7 +78,9 @@ final class DsBrandScope extends StatelessWidget {
   const DsBrandScope({super.key, required this.brand, required this.child});
   final DsBrand brand;
   final Widget child;
-  // build: Theme(data: DsTheme.forBrightness(brand, Theme.of(context).brightness), child: child)
+  // build: Theme(data: DsTheme.forBrightness(brand, Theme.of(context).brightness)
+  //   with the enclosing theme's platform, visualDensity, materialTapTargetSize,
+  //   pageTransitionsTheme, and non-design-system extensions kept (B9), child: child)
 }
 ```
 
@@ -115,6 +114,7 @@ DsBrandScope(brand: partnerBrand, child: const PartnerOffersScreen())
 | B6 | Material widgets inside a scope use that brand's colors and text styles, because a full `ThemeData` is built (FR-033). |
 | B7 | With no `DsTokens` above a component, the white label is used, and debug builds print one warning per run. |
 | B8 | In debug builds, placing a brand that fails the contrast gate prints one warning per brand, naming the failing pairs. Brands are told apart by value, so two different brands that share an id each warn. |
+| B9 | A `DsBrandScope` keeps the enclosing theme's platform, visual density, tap-target size, page transitions, and the app's own theme extensions, and replaces everything the brand defines. |
 
 ## Reading tokens
 
@@ -217,7 +217,7 @@ D8 now reads: changing the brand scale changes every component that uses `action
 
 | 0.1.0 element | Replacement |
 |---------------|-------------|
-| `DsBrand(primary:, fontFamily:)` | A brand file through `DsBrandFile`, or a full `DsBrand(...)` |
+| `DsBrand(primary:, fontFamily:)` | A brand file through `DsBrandParser`, or a full `DsBrand(...)` |
 | `DsPalette` | `context.dsBrand.colors` (primitives). Components use `context.dsColors`. |
 | `DsSpacing.md` (static) | `context.dsSpacing.md`, or `DsGap(DsSpacingStep.md)` |
 | `DsRadius.md` (static) | `context.dsRadius.md` |

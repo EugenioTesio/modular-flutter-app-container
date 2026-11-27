@@ -17,11 +17,11 @@ Covers FR-034 to FR-039, FR-063, and User Story 4. The rationale is in [research
 ## Startup
 
 1. Load `AssetManifest`, and select every asset under `brands/` that ends in `.json`.
-2. Parse each file with `DsBrandFile.parseJson`.
+2. Parse each file with `DsBrandParser.parseJson`.
 3. Sort the valid brands by `name`.
    - A file whose `id` is `white_label` must equal `DsBrand.whiteLabel`. It is shown as the single "White label" entry, and the hard-coded brand is used for it.
    - If two files share an `id`, the second is treated as invalid, with the problem "duplicate id".
-4. Invalid files are kept with their `DsBrandFileException`. They never stop the Widgetbook (FR-037).
+4. Invalid files are kept with their `DsBrandParseException`s. They never stop the Widgetbook (FR-037).
 5. Each valid brand is checked with `DsContrastGate.check`. A brand whose report hasn't `passed` stays selectable and keeps its `DsContrastReport` for the brand switcher and its "Brand files" page (FR-037).
 
 ## Addons (outermost first)
@@ -47,7 +47,7 @@ Molecules/
   DsListTile · stable         → Title only, All slots, Tappable
   DsInlineMessage · stable    → Info, Success, Warning, Error, With action
   DsEmptyState · stable       → Title only, With action
-Organisms/                    → (empty until an organism exists)
+Organisms/                    → (not shown until an organism exists)
 Templates/
   DsPageScaffold · stable     → Body only, With primary action, With back
 Brand files/

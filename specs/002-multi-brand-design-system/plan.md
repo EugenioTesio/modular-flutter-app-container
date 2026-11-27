@@ -145,9 +145,9 @@ design-system/
 │   └── src/
 │       ├── brand/               # ds_brand.dart (+ white label), ds_brand_colors.dart, ds_color_scale.dart,
 │       │                        #   ds_brand_typography.dart, ds_type_style.dart
-│       ├── brand_file/          # ds_brand_file.dart (parseJson/parseMap), ds_brand_parse_result.dart,
-│       │                        #   ds_brand_file_problem.dart, internal: dtcg_reader, dtcg_references, dtcg_values
-│       ├── exceptions/          # ds_brand_file_exception.dart (user convention: one file per exception)
+│       ├── brand_file/          # ds_brand_parser.dart (parseJson/parseMap), ds_brand_parse_result.dart,
+│       │                        #   internal: dtcg_reader, dtcg_references, dtcg_values
+│       ├── exceptions/          # ds_brand_parse_exception.dart (user convention: one file per exception)
 │       ├── tokens/              # ds_tokens.dart (ThemeExtension), ds_colors.dart, ds_color_role.dart, ds_typography.dart,
 │       │                        #   ds_spacing.dart (+ DsSpacingStep), ds_radius.dart, ds_border_widths.dart,
 │       │                        #   ds_opacities.dart, ds_icon_sizes.dart
@@ -165,7 +165,7 @@ design-system/
 │           └── templates/       # ds_page_scaffold
 ├── test/
 │   ├── flutter_test_config.dart # installs DsGoldenComparator, loads test fonts
-│   ├── fonts/                   # Roboto Regular/Medium/Bold, MaterialIcons + LICENSE (test-only)
+│   ├── fonts/                   # Roboto Regular/Medium/Bold, MaterialIcons + their licenses (test-only)
 │   ├── support/                 # ds_golden_comparator.dart, ds_test_brands.dart (reads widgetbook/brands), a11y harness
 │   ├── architecture/            # runtime deps {flutter}; no foundations import; every component in catalog;
 │   │                            #   doc status == info.status; @Deprecated has removal version

@@ -92,8 +92,9 @@ The container initializes its existing `design-system` submodule at the `v0.1.1`
 - **Metadata**: it sits in the root group's `$extensions` under the reverse-domain key `com.github.eugeniotesio.design_system`, as `{ "id", "name", "schemaVersion" }`.
 - **Unused tokens**: tokens of any `$type` outside the required paths are ignored (FR-012). An unknown `$type` on a required path is a `wrongType` problem.
 - **API**:
-  - `DsBrandFile.parseJson(String)` and `DsBrandFile.parseMap(Map<String, Object?>)` return the sealed `DsBrandParseResult`: either `DsBrandParseSuccess`, or `DsBrandParseFailure` carrying a `DsBrandFileException` with every `DsBrandFileProblem` (FR-010, FR-014).
+  - `DsBrandParser.parseJson(String)` and `DsBrandParser.parseMap(Map<String, Object?>)` return the sealed `DsBrandParseResult`: either `DsBrandParseSuccess`, or `DsBrandParseFailure` carrying one `DsBrandParseException` per problem (FR-010, FR-014).
   - The parser collects problems in all phases (reading, references, types, required paths) before it reports, so one run lists them all (SC-005).
+  - **Naming** (decided with the user on 2026-11-27): the parser family is `DsBrandParser`, `DsBrandParseException`, and `DsBrandParseExceptionType`. A failed parse holds a list of exceptions, one per problem, each with its own path, type, and message, which follows the `…Exception` plus `…ExceptionType` shape of Foundations' `ApiException`. An earlier draft had one exception holding a list of separate problem objects. The first names, built on `DsBrandFile`, read like a file object rather than a parser. `DsBrand` keeps "brand", the word the spec and the Widgetbook use. The parser isn't a constructor on `DsBrand`, because a constructor can't return a failure, and Dart extensions can't add static members. "Foundations" was considered for the brand and rejected, because it collides with the Foundations package that re-exports the design system.
 
 **Rationale**:
 - Figma Variables exports, Tokens Studio's DTCG mode, and plugins such as TokensBrücke all write this format (user decision, research sources below).
@@ -101,7 +102,7 @@ The container initializes its existing `design-system` submodule at the `v0.1.1`
 - The Design System can't use Foundations' `Result` because it never depends on Foundations. A sealed result scoped to the feature follows the house rule "return failures, don't throw" and still allows exhaustive `switch`.
 
 **Alternatives considered**:
-- *Throwing `DsBrandFileException`*: rejected by FR-014.
+- *Throwing `DsBrandParseException`*: rejected by FR-014.
 - *A custom flat schema*: rejected by the user.
 - *Ignoring unsupported color spaces*: that would silently change colors. Rejected by FR-021.
 - *Converting `oklch` and `lab`*: this needs gamut mapping, which alters values. Exports usually include `hex`, which covers the case.
@@ -197,7 +198,14 @@ All three are reported with `debugPrint`, inside `assert(() { … }())`. They ar
 - *Widgetbook 4 beta*: not stable.
 - *A brands folder at the repository root*: Flutter assets must live inside the project that declares them.
 
-**To verify during implementation**: the exact constructor parameters of `ObjectDropdownField` (label builder) and of the manual `Widgetbook*` node classes, and the names of the tablet entries in `IosViewports`/`AndroidViewports`. The docs used here don't show them.
+**Verified against the widgetbook 3.25.0 source** (2026-11-27, US4):
+- `ObjectDropdownField<T>({required name, required values, required initialValue, labelBuilder})`. The label also encodes the value in the URL, so labels must be unique; the brand addon adds the id when two brands share a name.
+- `WidgetbookCategory({name, children})`, `WidgetbookComponent({name, useCases})`, and `WidgetbookUseCase({name, builder})`, where `builder` is a `WidgetBuilder`.
+- Nodes record their parent when they are built, so each directory build needs fresh use-case objects. The registry is a getter.
+- A custom addon extends `WidgetbookAddon<T>` and implements `fields`, `valueFromQueryGroup` (with `valueOf`), and `buildUseCase`.
+- Viewports: `Viewports.none`, `IosViewports.iPhone13` (phone), and `IosViewports.iPadAir4` (tablet).
+- Knobs: `context.knobs.string`, `stringOrNull`, `boolean`, `object.dropdown`, and `double.slider`.
+- A Widgetbook quirk: a knob's text field in the side panel can keep the text of the previous use case until it is edited. The knob's value, and the rendered use case, are correct.
 
 ## R10. Golden tests and the 5% comparator
 
@@ -208,11 +216,12 @@ All three are reported with `debugPrint`, inside `assert(() { … }())`. They ar
   - Otherwise it calls `generateFailureOutput(...)`, which writes the diff images to `failures/` next to the test (git-ignored), and throws a message with the measured percentage (FR-042).
   - `diffPercent` is a fraction from 0 to 1 (`ComparisonResult.diffPercent`, `goldens.dart:273`).
 - **Fonts**:
-  - `test/fonts/` holds Roboto Regular, Medium, and Bold, plus MaterialIcons, all Apache-2.0, with a LICENSE file.
+  - `test/fonts/` holds Roboto Regular, Medium, and Bold (Apache-2.0) and MaterialIcons (CC BY 4.0, as the Flutter SDK ships it), each with its license file.
   - They are loaded with `FontLoader` in `flutter_test_config.dart` under the families `Roboto`, `MaterialIcons`, and the sample brand's family.
   - Text is therefore readable, and doesn't depend on the machine's fonts (FR-044). The fonts are never declared as package assets.
+  - *Found during implementation*: the test engine draws text with no font family in its block test font, and no registered family name changes that. The white label names only generic families, so its family is null, and `ButtonStyle.textStyle` and `ListTileThemeData` pass that through. The golden matrix therefore draws family-less styles with `Roboto`, the platform font of the Android target that widget tests emulate.
 - **Image format**:
-  - Images are drawn at a fixed logical size per case and a fixed `devicePixelRatio` of 2.0.
+  - Images are drawn at a fixed logical size per case and a fixed `devicePixelRatio` of 2.0, and captured with `RenderRepaintBoundary.toImage(pixelRatio: 2.0)`. `matchesGoldenFile(finder)` captures at 1.0.
   - One image is made per component × state × brand (white label, Forest) × mode, by cropping to a `RepaintBoundary` around the component (FR-040, FR-043).
   - The path is `test/components/goldens/<component>/<state>__<brand>__<mode>.png`.
 - **Commands**:
@@ -324,7 +333,7 @@ All three are reported with `debugPrint`, inside `assert(() { … }())`. They ar
 **Decision**:
 - **Versions**: semver. Before 1.0, a minor bump means breaking and a patch means compatible. Tags are `vX.Y.Z`.
 - **Changelog**: `CHANGELOG.md` uses Keep a Changelog sections (Added / Changed / Deprecated / Removed / Fixed). Each release with a breaking change has a **Migration** subsection.
-- **Supported schema versions**: `DsBrandFile.supportedSchemaVersions` (const `{1}` in `0.2.0`) is stated in the changelog (FR-068).
+- **Supported schema versions**: `DsBrandParser.supportedSchemaVersions` (const `{1}` in `0.2.0`) is stated in the changelog (FR-068).
 - **Deprecations**: a deprecated element stays for at least one minor release.
   - `0.2.0` keeps `DsBrand.standard` as a deprecated alias of `DsBrand.whiteLabel`, removed in `0.3.0`. This is the first use of the policy.
 - **Foundations**: its changelog states the delivered Design System version, which is already a Foundations rule.

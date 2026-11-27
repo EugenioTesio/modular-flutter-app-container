@@ -67,7 +67,7 @@ A brand file is a JSON document in the **W3C Design Tokens Community Group Forma
 | A name starts with `$` and isn't a reserved property, or contains `{`, `}`, or `.` | `invalidValue` at that path |
 | A node has both `$value` and children | `invalidValue` |
 | The metadata is missing, or `id` or `name` is invalid | `missingToken` or `invalidValue` at `$extensions.com.github.eugeniotesio.design_system.<field>` |
-| `schemaVersion` is not in `DsBrandFile.supportedSchemaVersions` | `unsupportedSchemaVersion`. The message names the supported versions. |
+| `schemaVersion` is not in `DsBrandParser.supportedSchemaVersions` | `unsupportedSchemaVersion`. The message names the supported versions. |
 | A required path is missing | `missingToken` |
 | A required token resolves to the wrong `$type`, or has no type at all (types are never inferred) | `wrongType` |
 | A value doesn't match its type, or is out of range (opacity outside 0–1, a negative dimension, a font size of 0 or less) | `invalidValue` |
@@ -77,23 +77,23 @@ A brand file is a JSON document in the **W3C Design Tokens Community Group Forma
 | A non-required token has any problem, including an unknown `$type` | Ignored (FR-012) |
 | `$description`, `$deprecated`, and unknown `$extensions` keys | Ignored |
 
-All problems are collected before the parser returns. A file with N problems yields exactly N `DsBrandFileProblem`s, ordered by path (SC-005). The parser never throws for bad input (FR-014), and never reads files, assets, or the network (FR-013).
+All problems are collected before the parser returns. A file with N problems yields exactly N `DsBrandParseException`s in `DsBrandParseFailure.exceptions`, ordered by path (SC-005). The parser never throws for bad input (FR-014), and never reads files, assets, or the network (FR-013).
 
 Usage from the App Shell (how the JSON is obtained is out of scope):
 
 ```dart
-switch (DsBrandFile.parseJson(brandJson)) {
+switch (DsBrandParser.parseJson(brandJson)) {
   case DsBrandParseSuccess(:final brand):
     runApp(ShellApp(brand: brand));
-  case DsBrandParseFailure(:final exception):
-    logger.warning('Brand rejected: ${exception.problems.length} problems'); // never log the raw file
+  case DsBrandParseFailure(:final exceptions):
+    logger.warning('Brand rejected: ${exceptions.length} problems'); // never log the raw file
     runApp(const ShellApp(brand: DsBrand.whiteLabel));
 }
 ```
 
 ## Schema evolution
 
-- `DsBrandFile.supportedSchemaVersions` is `{1}` in 0.2.0.
+- `DsBrandParser.supportedSchemaVersions` is `{1}` in 0.2.0.
 - A release that adds, renames, or removes a required token bumps the schema version. Its changelog lists the token paths that changed, and says which versions are still accepted (FR-068).
 - `white_label.json` always targets the newest schema version, and its parsed result always equals `DsBrand.whiteLabel` (FR-017).
 

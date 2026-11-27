@@ -1,0 +1,14 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "widgetbook-web",
+      "runtimeExecutable": "bash",
+      "runtimeArgs": [
+        "-c",
+        "cd design-system/widgetbook && flutter build web --release && python3 -m http.server 8099 --bind 127.0.0.1 --directory build/web"
+      ],
+      "port": 8099
+    }
+  ]
+}

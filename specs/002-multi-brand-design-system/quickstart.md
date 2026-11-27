@@ -48,7 +48,7 @@ cd design-system && flutter test test/brand_file
 ```
 
 **Expected**:
-- One test per `DsBrandFileProblemType`.
+- One test per `DsBrandParseExceptionType`.
 - A fixture with 7 mixed problems reports exactly 7, each with its path.
 - `white_label.json` parses to a brand equal to `DsBrand.whiteLabel`.
 - Unknown extra tokens are ignored.
@@ -109,8 +109,9 @@ cd design-system && docker run --rm -v "$PWD":/w -w /w ghcr.io/cirruslabs/flutte
 
 **Expected**:
 - The goldens are generated on macOS and pass in the Linux container. Any tolerated difference is printed, for example `1.84% (tolerated)`.
-- **Negative check**: change `color.brand.600` in `widgetbook/brands/sample_forest.json`, then run `flutter test --tags golden`.
-  - Every Forest image on the primary-color list (the filled primary `DsButton`, enabled and loading, and `DsLoadingIndicator`, in both modes) fails with a measured difference above 5%. Thinner uses of the color, such as a focus border, may pass; behavior tests cover them.
+- `test/components/golden_sensitivity_test.dart` passes: it redraws the primary-color list with Forest's primary-action steps changed, and every image fails the comparator.
+- **Negative check**: change `color.brand.600` (light mode's primary action) and `color.brand.300` (dark mode's) in `widgetbook/brands/sample_forest.json`, then run `flutter test --tags golden`.
+  - Every Forest image on the primary-color list fails with a measured difference above 5%. The list is the filled primary `DsButton`, enabled and loading, and `DsLoadingIndicator` at the large icon size, in both modes. Thinner uses of the color, such as a focus border or the default-size indicator, may pass; behavior tests cover them.
   - `failures/` contains the diff images, and `git status` doesn't list them.
   - Revert the change.
 

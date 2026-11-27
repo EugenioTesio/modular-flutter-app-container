@@ -76,8 +76,8 @@ description: "Task list for the multi-brand Design System in its own repository"
 - [X] T013 [P] [US1] In `foundations/README.md`, replace "Moving the Design System to its own repository" with "Developing against a local Design System checkout". It describes a git-ignored `pubspec_overrides.yaml` that points to `../design-system`, which `foundations/.gitignore` already ignores.
 - [X] T014 [US1] Set `version: 0.1.1` in `foundations/pubspec.yaml`, and add the `0.1.1` entry "Delivers design_system 0.1.1 from its own repository." to `foundations/CHANGELOG.md`
 - [X] T015 [US1] Verify Foundations: `flutter analyze`, `flutter test`, `(cd example && flutter test)`, and `tool/git_consumer_smoke.sh` all pass, and `git diff <T003 baseline> --stat` touches only `pubspec.yaml`, `pubspec.lock` files, the deleted `packages/design_system/**`, `tool/git_consumer_smoke.sh`, `README.md`, and `CHANGELOG.md` (SC-001)
-- [ ] T016 [US1] ⚠ With the user's go-ahead, commit and push Foundations. Then, in the container, check out the `v0.1.1` commit in `design-system`, bump `foundations`, and commit both submodule pointers.
-- [ ] T017 [US1] Run [quickstart.md](quickstart.md) V1, using the T003 baseline in place of `v0.1.0`
+- [X] T016 [US1] ⚠ With the user's go-ahead, commit and push Foundations. Then, in the container, check out the `v0.1.1` commit in `design-system`, bump `foundations`, and commit both submodule pointers.
+- [X] T017 [US1] Run [quickstart.md](quickstart.md) V1, using the T003 baseline in place of `v0.1.0`
 
 **Checkpoint**: The Design System lives in its own repository, and nothing that consumes it changed.
 
@@ -89,9 +89,9 @@ description: "Task list for the multi-brand Design System in its own repository"
 
 **⚠️ CRITICAL**: No US2–US9 work can begin until this phase is complete. Run it after US1, in `design-system/`.
 
-- [ ] T018 [P] Create `dart_test.yaml` declaring the tags `golden` and `qa`, and add an `## [Unreleased]` section to `CHANGELOG.md`
-- [ ] T019 [P] Exclude `widgetbook/**` and `lints/**` in `analysis_options.yaml`, and keep `public_member_api_docs`, `comment_references`, and the strict modes on
-- [ ] T020 Restructure the package, following the plan's Structure Decision:
+- [X] T018 [P] Create `dart_test.yaml` declaring the tags `golden` and `qa`, and add an `## [Unreleased]` section to `CHANGELOG.md`
+- [X] T019 [P] Exclude `widgetbook/**` and `lints/**` in `analysis_options.yaml`, and keep `public_member_api_docs`, `comment_references`, and the strict modes on
+- [X] T020 Restructure the package, following the plan's Structure Decision:
   - delete `example/`, which the Widgetbook replaces (FR-034);
   - move `lib/src/{atoms,molecules,templates}/` to `lib/src/components/{atoms,molecules,templates}/`;
   - move `lib/src/theme/ds_contrast.dart` to `lib/src/contrast/ds_contrast.dart`;
@@ -102,41 +102,41 @@ description: "Task list for the multi-brand Design System in its own repository"
 
 ### Tests for the foundation
 
-- [ ] T021 [P] Write `test/brand/ds_brand_test.dart`: value equality and `hashCode` for `DsBrand` and every value class, `toString` shows the id only, `DsBrand.whiteLabel` holds the values of `data-model.md` *White-label brand*, and the validation asserts of `data-model.md` *DsBrand* (Validation) fire
-- [ ] T022 [P] Write `test/tokens/ds_semantic_mapping_test.dart`: every one of the 20 roles in light and dark matches the `data-model.md` *Semantic mapping* table, and `textOnAction` picks `neutral.0` or `neutral.900` by higher contrast without adjusting either
-- [ ] T023 [P] Write `test/tokens/ds_tokens_test.dart`: `DsTokens.resolve`, `copyWith`, value equality, and `lerp` returning `this` for t < 0.5 and `other` from t = 0.5, and printing exactly one debug warning per run when called with 0 < t < 1 (`data-model.md` *DsTokens.lerp*; FR-028)
-- [ ] T024 [P] Write `test/theme/ds_theme_test.dart`: `DsTheme.light/dark/forBrightness` install `DsTokens`, default to `DsBrand.whiteLabel`, and build a full `ThemeData` whose color scheme, text theme, cursor, and selection colors follow the brand (B6, FR-033)
-- [ ] T025 [P] Write `test/theme/ds_theme_context_test.dart`: the getters resolve the nearest `DsTokens` (B1). With no `DsTokens` above, they return the white label for the ambient brightness and print exactly one debug warning per run (B7, FR-032).
-- [ ] T026 [P] Write `test/architecture/component_catalog_test.dart`:
+- [X] T021 [P] Write `test/brand/ds_brand_test.dart`: value equality and `hashCode` for `DsBrand` and every value class, `toString` shows the id only, `DsBrand.whiteLabel` holds the values of `data-model.md` *White-label brand*, and the validation asserts of `data-model.md` *DsBrand* (Validation) fire
+- [X] T022 [P] Write `test/tokens/ds_semantic_mapping_test.dart`: every one of the 20 roles in light and dark matches the `data-model.md` *Semantic mapping* table, and `textOnAction` picks `neutral.0` or `neutral.900` by higher contrast without adjusting either
+- [X] T023 [P] Write `test/tokens/ds_tokens_test.dart`: `DsTokens.resolve`, `copyWith`, value equality, and `lerp` returning `this` for t < 0.5 and `other` from t = 0.5, and printing exactly one debug warning per run when called with 0 < t < 1 (`data-model.md` *DsTokens.lerp*; FR-028)
+- [X] T024 [P] Write `test/theme/ds_theme_test.dart`: `DsTheme.light/dark/forBrightness` install `DsTokens`, default to `DsBrand.whiteLabel`, and build a full `ThemeData` whose color scheme, text theme, cursor, and selection colors follow the brand (B6, FR-033)
+- [X] T025 [P] Write `test/theme/ds_theme_context_test.dart`: the getters resolve the nearest `DsTokens` (B1). With no `DsTokens` above, they return the white label for the ambient brightness and print exactly one debug warning per run (B7, FR-032).
+- [X] T026 [P] Write `test/architecture/component_catalog_test.dart`:
   - every exported component class declares `static const DsComponentInfo info` and appears in `DsComponentCatalog.all`, in level order, matching the initial catalog in `data-model.md` (all `stable`, `since: 0.1.0`, FR-064);
   - creating a deprecated `DsComponentInfo` without `data-model.md` *DsComponentInfo.removedIn* fails its assert.
-- [ ] T027 [P] Write `test/layout/ds_gap_test.dart`: `DsGap(step)` is a square of the nearest brand's spacing for that step, and follows a nested brand
+- [X] T027 [P] Write `test/layout/ds_gap_test.dart`: `DsGap(step)` is a square of the nearest brand's spacing for that step, and follows a nested brand
 
 ### Implementation of the foundation
 
-- [ ] T028 [P] Rewrite `lib/src/tokens/ds_spacing.dart` as the `DsSpacing` value class (`xxs` … `xxl`, `operator []`, `all`, `symmetric`, `only`) plus the `DsSpacingStep` enum, replacing the static constants (`data-model.md` *DsBrand.spacing*)
-- [ ] T029 [P] Rewrite `lib/src/tokens/ds_radius.dart`, and create `lib/src/tokens/ds_border_widths.dart`, `lib/src/tokens/ds_opacities.dart`, and `lib/src/tokens/ds_icon_sizes.dart` as const value classes (`data-model.md` *DsBrand.radius*, *DsBrand.borderWidths*, *DsBrand.opacities*, *DsBrand.iconSizes*)
-- [ ] T030 [P] Create `lib/src/brand/ds_color_scale.dart` (`DsBrandScale`, `DsNeutralScale`, `DsStatusScale`) and `lib/src/brand/ds_brand_colors.dart` (`DsBrandColors`) (`data-model.md` *DsBrand.colors*)
-- [ ] T031 [P] Create `lib/src/brand/ds_type_style.dart` (`DsTypeStyle`) and `lib/src/brand/ds_brand_typography.dart` (`DsBrandTypography`, seven styles) (`data-model.md` *DsBrand.typography*)
-- [ ] T032 Create `lib/src/brand/ds_brand.dart`, with `DsBrand` (`data-model.md` *DsBrand.id*, whose docs say that an app keeps ids unique, *DsBrand.name*, and the field validation) and the const `DsBrand.whiteLabel` holding the values of `data-model.md` *White-label brand*. Delete `lib/src/theme/ds_brand.dart` and `lib/src/tokens/ds_palette.dart`. Depends on T028–T031.
-- [ ] T033 [P] Create `lib/src/tokens/ds_color_role.dart` (20 values), and rewrite `lib/src/tokens/ds_colors.dart` so `DsColors` is a plain value class with `role(DsColorRole)` and is no longer a `ThemeExtension` (`data-model.md` *DsColors*)
-- [ ] T034 [P] Rewrite `lib/src/tokens/ds_typography.dart` so that `DsTypography` is built from a `DsBrandTypography` and carries no color (`data-model.md` *DsTypography*)
-- [ ] T035 Create the internal `lib/src/theme/ds_semantic_mapping.dart`, which maps a `DsBrand` and a `Brightness` to `DsColors` per the `data-model.md` *Semantic mapping* table. It uses `lib/src/contrast/ds_contrast.dart` only to choose `textOnAction`, and drops the old color adjustment (FR-021). Depends on T032–T034.
-- [ ] T036 Create `lib/src/tokens/ds_tokens.dart`: the `DsTokens` `ThemeExtension` with `resolve`, `copyWith`, value equality, and the snapping `lerp`, which warns once inside `assert` when it is called partway through a theme animation (`data-model.md` *DsTokens.brand*, *DsTokens.brightness*, *DsTokens.colors*, *DsTokens.typography*, *DsTokens.lerp*, and *DsTokens.spacing*, *DsTokens.radius*, *DsTokens.borderWidths*, *DsTokens.opacities*, *DsTokens.iconSizes*, which are copied from the brand). Depends on T035.
-- [ ] T037 Rewrite `lib/src/theme/ds_theme.dart` as `DsTheme.light/dark/forBrightness`, building a full `ThemeData` from `DsTokens` (B6). Its docs show the App Shell usage with `themeAnimationStyle: AnimationStyle.noAnimation` (B5). Depends on T036.
-- [ ] T038 Rewrite `lib/src/theme/ds_theme_context.dart` as the `DsThemeContext` extension with the getters of the API contract, plus the white-label fallback and the warn-once `debugPrint` inside `assert` ([research R7](research.md#r7-debug-only-warnings-warn-once)). Depends on T036.
-- [ ] T039 [P] Create `lib/src/layout/ds_gap.dart`: `DsGap(step)` reads `context.dsSpacing` (`data-model.md` *DsGap.step*; FR-025). US8 adds the tint.
-- [ ] T040 [P] Create `lib/src/catalog/ds_component_info.dart` (`DsComponentInfo` per `data-model.md` *DsComponentInfo.name*, which must equal the class name, *DsComponentInfo.level*, *DsComponentInfo.status*, *DsComponentInfo.since*, with the assert on *DsComponentInfo.removedIn*; plus `DsComponentLevel` and `DsComponentStatus`) and `lib/src/catalog/ds_component_catalog.dart`
-- [ ] T041 [P] Migrate the atoms `lib/src/components/atoms/ds_button.dart`, `ds_text_field.dart`, and `ds_loading_indicator.dart`:
+- [X] T028 [P] Rewrite `lib/src/tokens/ds_spacing.dart` as the `DsSpacing` value class (`xxs` … `xxl`, `operator []`, `all`, `symmetric`, `only`) plus the `DsSpacingStep` enum, replacing the static constants (`data-model.md` *DsBrand.spacing*)
+- [X] T029 [P] Rewrite `lib/src/tokens/ds_radius.dart`, and create `lib/src/tokens/ds_border_widths.dart`, `lib/src/tokens/ds_opacities.dart`, and `lib/src/tokens/ds_icon_sizes.dart` as const value classes (`data-model.md` *DsBrand.radius*, *DsBrand.borderWidths*, *DsBrand.opacities*, *DsBrand.iconSizes*)
+- [X] T030 [P] Create `lib/src/brand/ds_color_scale.dart` (`DsBrandScale`, `DsNeutralScale`, `DsStatusScale`) and `lib/src/brand/ds_brand_colors.dart` (`DsBrandColors`) (`data-model.md` *DsBrand.colors*)
+- [X] T031 [P] Create `lib/src/brand/ds_type_style.dart` (`DsTypeStyle`) and `lib/src/brand/ds_brand_typography.dart` (`DsBrandTypography`, seven styles) (`data-model.md` *DsBrand.typography*)
+- [X] T032 Create `lib/src/brand/ds_brand.dart`, with `DsBrand` (`data-model.md` *DsBrand.id*, whose docs say that an app keeps ids unique, *DsBrand.name*, and the field validation) and the const `DsBrand.whiteLabel` holding the values of `data-model.md` *White-label brand*. Delete `lib/src/theme/ds_brand.dart` and `lib/src/tokens/ds_palette.dart`. Depends on T028–T031.
+- [X] T033 [P] Create `lib/src/tokens/ds_color_role.dart` (20 values), and rewrite `lib/src/tokens/ds_colors.dart` so `DsColors` is a plain value class with `role(DsColorRole)` and is no longer a `ThemeExtension` (`data-model.md` *DsColors*)
+- [X] T034 [P] Rewrite `lib/src/tokens/ds_typography.dart` so that `DsTypography` is built from a `DsBrandTypography` and carries no color (`data-model.md` *DsTypography*)
+- [X] T035 Create the internal `lib/src/theme/ds_semantic_mapping.dart`, which maps a `DsBrand` and a `Brightness` to `DsColors` per the `data-model.md` *Semantic mapping* table. It uses `lib/src/contrast/ds_contrast.dart` only to choose `textOnAction`, and drops the old color adjustment (FR-021). Depends on T032–T034.
+- [X] T036 Create `lib/src/tokens/ds_tokens.dart`: the `DsTokens` `ThemeExtension` with `resolve`, `copyWith`, value equality, and the snapping `lerp`, which warns once inside `assert` when it is called partway through a theme animation (`data-model.md` *DsTokens.brand*, *DsTokens.brightness*, *DsTokens.colors*, *DsTokens.typography*, *DsTokens.lerp*, and *DsTokens.spacing*, *DsTokens.radius*, *DsTokens.borderWidths*, *DsTokens.opacities*, *DsTokens.iconSizes*, which are copied from the brand). Depends on T035.
+- [X] T037 Rewrite `lib/src/theme/ds_theme.dart` as `DsTheme.light/dark/forBrightness`, building a full `ThemeData` from `DsTokens` (B6). Its docs show the App Shell usage with `themeAnimationStyle: AnimationStyle.noAnimation` (B5). Depends on T036.
+- [X] T038 Rewrite `lib/src/theme/ds_theme_context.dart` as the `DsThemeContext` extension with the getters of the API contract, plus the white-label fallback and the warn-once `debugPrint` inside `assert` ([research R7](research.md#r7-debug-only-warnings-warn-once)). Depends on T036.
+- [X] T039 [P] Create `lib/src/layout/ds_gap.dart`: `DsGap(step)` reads `context.dsSpacing` (`data-model.md` *DsGap.step*; FR-025). US8 adds the tint.
+- [X] T040 [P] Create `lib/src/catalog/ds_component_info.dart` (`DsComponentInfo` per `data-model.md` *DsComponentInfo.name*, which must equal the class name, *DsComponentInfo.level*, *DsComponentInfo.status*, *DsComponentInfo.since*, with the assert on *DsComponentInfo.removedIn*; plus `DsComponentLevel` and `DsComponentStatus`) and `lib/src/catalog/ds_component_catalog.dart`
+- [X] T041 [P] Migrate the atoms `lib/src/components/atoms/ds_button.dart`, `ds_text_field.dart`, and `ds_loading_indicator.dart`:
   - every token from `context.ds*`, no literal visual values, and `kMinInteractiveDimension` for tap targets;
   - `static const DsComponentInfo info` (atom, stable, `since: '0.1.0'`) and a `**Status**: stable.` line;
   - `DsLoadingIndicator.size` becomes `double?`, where null means `context.dsIconSizes.md`.
 
   Update `test/components/ds_button_test.dart`, `ds_text_field_test.dart`, and `ds_loading_indicator_test.dart`.
-- [ ] T042 [P] Migrate the molecules `lib/src/components/molecules/ds_card.dart`, `ds_list_tile.dart`, `ds_inline_message.dart`, and `ds_empty_state.dart` the same way (molecule, stable). `DsCard.padding` becomes `EdgeInsetsGeometry?`, where null means `context.dsSpacing.all(DsSpacingStep.md)`. Info tones use the new info roles. Update their four tests in `test/components/`.
-- [ ] T043 [P] Migrate the template `lib/src/components/templates/ds_page_scaffold.dart` the same way (template, stable), and update `test/components/ds_page_scaffold_test.dart`
-- [ ] T044 Update `lib/design_system.dart`: export the new public names, remove the elements listed in the API contract's "Removed in 0.2.0" table, and fill `DsComponentCatalog.all` with the eight `info` values in level order. Depends on T032–T043.
-- [ ] T045 Create `test/support/ds_test_brands.dart`, where `DsTestBrands.all` is `[DsBrand.whiteLabel]` for now. Make `test/support/ds_a11y_harness.dart` run every case for each test brand in light and dark (FR-026). `flutter analyze` reports 0 issues, and `flutter test` passes.
+- [X] T042 [P] Migrate the molecules `lib/src/components/molecules/ds_card.dart`, `ds_list_tile.dart`, `ds_inline_message.dart`, and `ds_empty_state.dart` the same way (molecule, stable). `DsCard.padding` becomes `EdgeInsetsGeometry?`, where null means `context.dsSpacing.all(DsSpacingStep.md)`. Info tones use the new info roles. Update their four tests in `test/components/`.
+- [X] T043 [P] Migrate the template `lib/src/components/templates/ds_page_scaffold.dart` the same way (template, stable), and update `test/components/ds_page_scaffold_test.dart`
+- [X] T044 Update `lib/design_system.dart`: export the new public names, remove the elements listed in the API contract's "Removed in 0.2.0" table, and fill `DsComponentCatalog.all` with the eight `info` values in level order. Depends on T032–T043.
+- [X] T045 Create `test/support/ds_test_brands.dart`, where `DsTestBrands.all` is `[DsBrand.whiteLabel]` for now. Make `test/support/ds_a11y_harness.dart` run every case for each test brand in light and dark (FR-026). `flutter analyze` reports 0 issues, and `flutter test` passes.
 
 **Checkpoint**: Every component reads the nearest brand. User story work can now begin.
 
@@ -150,13 +150,13 @@ description: "Task list for the multi-brand Design System in its own repository"
 
 ### Tests for User Story 2
 
-- [ ] T046 [P] [US2] Create the parser fixtures in `test/brand_file/fixtures/`:
-  - one file per `DsBrandFileProblemType`;
-  - `seven_problems.json`, with 7 mixed problems;
-  - `references.json`, covering an alias chain, a `$ref` into a sub-value, `$extends`, and `$root`;
-  - `color_spaces.json`, `units.json`, and `unknown_tokens.json`;
-  - `equivalent_a.json` and `equivalent_b.json`.
-- [ ] T047 [P] [US2] Write `test/brand_file/ds_brand_file_test.dart` covering every row of the brand-file parsing contract:
+- [X] T046 [P] [US2] Create the parser fixtures in `test/brand_file/brand_file_fixtures.dart`. Each test builds its fixture in code from a fresh copy of `widgetbook/brands/white_label.json`, so the fixtures can't drift from the reference file. They cover:
+  - one file per `DsBrandParseExceptionType`;
+  - a file with 7 mixed problems;
+  - an alias chain, a `$ref` into a sub-value, `$extends`, and `$root`;
+  - the color spaces, units, and unknown tokens;
+  - two equivalent files.
+- [X] T047 [P] [US2] Write `test/brand_file/ds_brand_parser_test.dart` covering every row of the brand-file parsing contract:
   - one test per problem type;
   - `seven_problems.json` yields exactly 7 problems, ordered by path (SC-005);
   - a cycle names every member;
@@ -164,38 +164,38 @@ description: "Task list for the multi-brand Design System in its own repository"
   - `schemaVersion: 2` is rejected with a message naming version 1;
   - `''`, `'[]'`, `'null'`, and truncated JSON never throw (FR-014);
   - messages never contain the raw file contents.
-- [ ] T048 [P] [US2] Write `test/brand_file/brand_files_test.dart`:
+- [X] T048 [P] [US2] Write `test/brand_file/brand_files_test.dart`:
   - `widgetbook/brands/white_label.json` parses to a brand equal to `DsBrand.whiteLabel` (FR-017);
   - every `widgetbook/brands/*.json` parses;
   - parsing `sample_forest.json` 20 times has a median under 100 ms ([research R17](research.md#r17-startup-cost-of-parsing)).
-- [ ] T049 [P] [US2] Write `test/theme/ds_brand_switch_test.dart` for US2 scenarios 1, 4, 5, 7, and 8, using `MaterialApp(theme: DsTheme.light(brand: forest), darkTheme: …, themeAnimationStyle: AnimationStyle.noAnimation)`:
+- [X] T049 [P] [US2] Write `test/theme/ds_brand_switch_test.dart` for US2 scenarios 1, 4, 5, 7, and 8, using `MaterialApp(theme: DsTheme.light(brand: forest), darkTheme: …, themeAnimationStyle: AnimationStyle.noAnimation)`:
   - every component renders Forest's tokens;
   - after replacing the brand with the white label, a single `pump()` shows white-label values, with no intermediate frame (SC-004);
   - `DsTextField` text and the scroll offset survive the switch;
   - the unbundled `Forest Sans` family renders with no error;
   - dark mode uses the dark semantic colors.
-- [ ] T050 [P] [US2] Write `test/architecture/component_constructor_test.dart`: no public component constructor takes a `DsBrand`, a `DsTokens`, or a token value class (FR-023, SC-003, checklist C4)
+- [X] T050 [P] [US2] Write `test/architecture/component_constructor_test.dart`: no public component constructor takes a `DsBrand`, a `DsTokens`, or a token value class (FR-023, SC-003, checklist C4)
 
 ### Implementation for User Story 2
 
-- [ ] T051 [P] [US2] Create `lib/src/exceptions/ds_brand_file_exception.dart`: `DsBrandFileException implements Exception`, whose `toString` lists every problem (`data-model.md` *DsBrandFileException.problems*)
-- [ ] T052 [P] [US2] Create `lib/src/brand_file/ds_brand_file_problem.dart`: `DsBrandFileProblem` and the `DsBrandFileProblemType` enum (`data-model.md` *DsBrandFileProblem.path*, *DsBrandFileProblem.type*, *DsBrandFileProblem.message*)
-- [ ] T053 [P] [US2] Create `lib/src/brand_file/ds_brand_parse_result.dart`: the sealed `DsBrandParseResult`, `DsBrandParseSuccess`, and `DsBrandParseFailure` (`data-model.md` *DsBrandParseSuccess.brand*, *DsBrandParseFailure.exception*)
-- [ ] T054 [US2] Create the internal `lib/src/brand_file/dtcg_reader.dart`: validation phases 1 and 2 of `data-model.md` *Brand file parsing* (read the JSON, check names and nodes, inherit `$type` from groups without inferring it), collecting problems instead of stopping. Depends on T051–T053.
-- [ ] T055 [US2] Create the internal `lib/src/brand_file/dtcg_references.dart`: phase 3, resolving curly aliases, JSON Pointer `$ref`, `$extends` deep merges, and `$root`. It detects cycles and reports every member, per the contract's References section. Depends on T054.
-- [ ] T056 [P] [US2] Create the internal `lib/src/brand_file/dtcg_values.dart`: converts `color`, `dimension`, `fontFamily`, `fontWeight`, `number`, and `typography` per the contract's "Supported value types" table (`rem` × 16, generic families become null, keywords map to the nearest `FontWeight`)
-- [ ] T057 [US2] Create `lib/src/brand_file/ds_brand_file.dart`:
-  - `DsBrandFile.parseJson`, `parseMap`, and `supportedSchemaVersions = {1}`;
+- [X] T051 [P] [US2] Create `lib/src/exceptions/ds_brand_parse_exception.dart`: `DsBrandParseException implements Exception`, one per problem, and the `DsBrandParseExceptionType` enum (`data-model.md` *DsBrandParseException.path*, *DsBrandParseException.type*, *DsBrandParseException.message*)
+- [X] T052 [P] [US2] Make `DsBrandParseFailure` hold the list of exceptions, never empty and ordered by path (`data-model.md` *DsBrandParseFailure.exceptions*). This replaced a separate problem class (research R4).
+- [X] T053 [P] [US2] Create `lib/src/brand_file/ds_brand_parse_result.dart`: the sealed `DsBrandParseResult`, `DsBrandParseSuccess`, and `DsBrandParseFailure` (`data-model.md` *DsBrandParseSuccess.brand*, *DsBrandParseFailure.exceptions*)
+- [X] T054 [US2] Create the internal `lib/src/brand_file/dtcg_reader.dart`: validation phases 1 and 2 of `data-model.md` *Brand file parsing* (read the JSON, check names and nodes, inherit `$type` from groups without inferring it), collecting problems instead of stopping. Depends on T051–T053.
+- [X] T055 [US2] Create the internal `lib/src/brand_file/dtcg_references.dart`: phase 3, resolving curly aliases, JSON Pointer `$ref`, `$extends` deep merges, and `$root`. It detects cycles and reports every member, per the contract's References section. Depends on T054.
+- [X] T056 [P] [US2] Create the internal `lib/src/brand_file/dtcg_values.dart`: converts `color`, `dimension`, `fontFamily`, `fontWeight`, `number`, and `typography` per the contract's "Supported value types" table (`rem` × 16, generic families become null, keywords map to the nearest `FontWeight`)
+- [X] T057 [US2] Create `lib/src/brand_file/ds_brand_parser.dart`:
+  - `DsBrandParser.parseJson`, `parseMap`, and `supportedSchemaVersions = {1}`;
   - phase 4: the metadata (`data-model.md` *Metadata.id*, *Metadata.name*, *Metadata.schemaVersion*), then the 59 required paths of `data-model.md` *Brand file schema (version 1)* with the *DsBrand* validation;
   - problems sorted by path, and no exception thrown for bad input.
 
   Depends on T054–T056.
-- [ ] T058 [P] [US2] Create `widgetbook/brands/white_label.json`: all 59 tokens with the values of `data-model.md` *White-label brand*, `id: white_label`, `name: White label`, and `schemaVersion: 1`. Fonts use `system-ui`.
-- [ ] T059 [P] [US2] Create `widgetbook/brands/sample_forest.json`: all 59 tokens following `data-model.md` *Sample brand* (`id: forest`, `name: Forest`, family `Forest Sans`). Choose the remaining scale steps so that the brand passes the contrast gate in both modes (checked by US6).
-- [ ] T060 [US2] Extend `test/support/ds_test_brands.dart` so that `DsTestBrands.all` loads both files from `widgetbook/brands/` by path through `DsBrandFile`, and the accessibility harness covers white label and Forest × light and dark (SC-016). Fix any component that fails in Forest.
-- [ ] T061 [US2] Export `DsBrandFile`, the result types, `DsBrandFileProblem`, `DsBrandFileProblemType`, and `DsBrandFileException` from `lib/design_system.dart`, with house-style docs whose example is the App Shell flow in the brand-file contract
-- [ ] T062 [P] [US2] Write `doc/brand-files.md`, the designer guide from the brand-file contract (Figma Variables or Tokens Studio in DTCG mode, the token names, sRGB or `hex`, `px`, and previewing in the Widgetbook)
-- [ ] T063 [US2] Run [quickstart.md](quickstart.md) V2 and the test part of V3
+- [X] T058 [P] [US2] Create `widgetbook/brands/white_label.json`: all 59 tokens with the values of `data-model.md` *White-label brand*, `id: white_label`, `name: White label`, and `schemaVersion: 1`. Fonts use `system-ui`.
+- [X] T059 [P] [US2] Create `widgetbook/brands/sample_forest.json`: all 59 tokens following `data-model.md` *Sample brand* (`id: forest`, `name: Forest`, family `Forest Sans`). Choose the remaining scale steps so that the brand passes the contrast gate in both modes (checked by US6).
+- [X] T060 [US2] Extend `test/support/ds_test_brands.dart` so that `DsTestBrands.all` loads both files from `widgetbook/brands/` by path through `DsBrandParser`, and the accessibility harness covers white label and Forest × light and dark (SC-016). Fix any component that fails in Forest.
+- [X] T061 [US2] Export `DsBrandParser`, the result types, `DsBrandParseException`, and `DsBrandParseExceptionType` from `lib/design_system.dart`, with house-style docs whose example is the App Shell flow in the brand-file contract
+- [X] T062 [P] [US2] Write `doc/brand-files.md`, the designer guide from the brand-file contract (Figma Variables or Tokens Studio in DTCG mode, the token names, sRGB or `hex`, `px`, and previewing in the Widgetbook)
+- [X] T063 [US2] Run [quickstart.md](quickstart.md) V2 and the test part of V3
 
 **Checkpoint**: The App Shell can brand the whole app from a brand file (P1 complete).
 
@@ -209,7 +209,7 @@ description: "Task list for the multi-brand Design System in its own repository"
 
 ### Tests for User Story 3
 
-- [ ] T064 [P] [US3] Write `test/theme/ds_brand_scope_test.dart`:
+- [X] T064 [P] [US3] Write `test/theme/ds_brand_scope_test.dart`:
   - US3 scenarios 1–5 and rules B2–B5;
   - three nested scopes, where the innermost wins;
   - `showDialog`, `showModalBottomSheet`, and `showMenu` opened inside a scope use its brand;
@@ -220,8 +220,8 @@ description: "Task list for the multi-brand Design System in its own repository"
 
 ### Implementation for User Story 3
 
-- [ ] T065 [US3] Create `lib/src/theme/ds_brand_scope.dart`: `DsBrandScope` builds `Theme(data: DsTheme.forBrightness(brand, Theme.of(context).brightness))`. Export it from `lib/design_system.dart`, with a "Usage from a micro app:" example.
-- [ ] T066 [US3] Run [quickstart.md](quickstart.md) V4
+- [X] T065 [US3] Create `lib/src/theme/ds_brand_scope.dart`: `DsBrandScope` builds `Theme(data: DsTheme.forBrightness(brand, Theme.of(context).brightness))`. Export it from `lib/design_system.dart`, with a "Usage from a micro app:" example.
+- [X] T066 [US3] Run [quickstart.md](quickstart.md) V4
 
 **Checkpoint**: Micro apps can brand their own screens. Access through Foundations is verified in the release phase (T134).
 
@@ -235,35 +235,35 @@ description: "Task list for the multi-brand Design System in its own repository"
 
 ### Tests for User Story 4
 
-- [ ] T067 [P] [US4] Write `widgetbook/test/catalog_coverage_test.dart` from the contract's coverage check:
+- [X] T067 [P] [US4] Write `widgetbook/test/catalog_coverage_test.dart` from the contract's coverage check:
   - every `DsComponentCatalog.all` entry has a component node with at least one use case;
   - a missing node fails the test and names the component (FR-039);
   - a brands folder with one invalid file lists the valid brands and shows the invalid file only under "Brand files".
 
 ### Implementation for User Story 4
 
-- [ ] T068 [US4] Create the Widgetbook project:
+- [X] T068 [US4] Create the Widgetbook project:
   - `flutter create --platforms=macos,web --project-name design_system_widgetbook widgetbook`, then delete the generated counter app and test;
   - `widgetbook/pubspec.yaml`: `publish_to: none`, `widgetbook: 3.25.0` exactly, `design_system: path: ../`, and the asset folder `brands/`;
   - `widgetbook/analysis_options.yaml`, without the lint plugin.
 
   Confirm the APIs that [research R9](research.md#r9-widgetbook-project) lists as "to verify" against the package source, and record any difference in R9.
-- [ ] T069 [US4] Create `widgetbook/lib/brand_files/brand_file_loader.dart`, following startup steps 1–4 of the Widgetbook contract:
+- [X] T069 [US4] Create `widgetbook/lib/brand_files/brand_file_loader.dart`, following startup steps 1–4 of the Widgetbook contract:
   - read `AssetManifest`, parse each `brands/*.json`, and sort the valid brands by name;
   - `white_label` must equal `DsBrand.whiteLabel`;
   - a duplicate `id` is reported as invalid with the message "duplicate id";
-  - invalid files are kept with their `DsBrandFileException`.
+  - invalid files are kept with their `DsBrandParseException`s.
 
   The core is a pure function over file contents, so tests can call it. In profile mode it prints each file's parse time (quickstart V3).
-- [ ] T070 [P] [US4] Create `widgetbook/lib/addons/ds_brand_addon.dart`: a custom `WidgetbookAddon<DsBrand>` whose `ObjectDropdownField` lists White label plus the valid brands by `name`, and wraps the use case in `DsBrandScope`
-- [ ] T071 [P] [US4] Create `widgetbook/lib/catalog/catalog_directory.dart`, which builds the Atoms, Molecules, Organisms, and Templates categories from `DsComponentCatalog.all`, names each component `Name · status`, and looks up use cases by component name
-- [ ] T072 [P] [US4] Create the atom use cases in `widgetbook/lib/use_cases/ds_button_use_cases.dart`, `ds_text_field_use_cases.dart`, and `ds_loading_indicator_use_cases.dart`, following the contract's catalog layout, with knobs for every parameter except callbacks
-- [ ] T073 [P] [US4] Create the molecule use cases in `widgetbook/lib/use_cases/ds_card_use_cases.dart`, `ds_list_tile_use_cases.dart`, `ds_inline_message_use_cases.dart`, and `ds_empty_state_use_cases.dart`, the same way
-- [ ] T074 [P] [US4] Create the template use cases in `widgetbook/lib/use_cases/ds_page_scaffold_use_cases.dart`
-- [ ] T075 [P] [US4] Create `widgetbook/lib/brand_files/brand_file_use_cases.dart`:
+- [X] T070 [P] [US4] Create `widgetbook/lib/addons/ds_brand_addon.dart`: a custom `WidgetbookAddon<DsBrand>` whose `ObjectDropdownField` lists White label plus the valid brands by `name`, and wraps the use case in `DsBrandScope`
+- [X] T071 [P] [US4] Create `widgetbook/lib/catalog/catalog_directory.dart`, which builds the Atoms, Molecules, Organisms, and Templates categories from `DsComponentCatalog.all`, names each component `Name · status`, and looks up use cases by component name
+- [X] T072 [P] [US4] Create the atom use cases in `widgetbook/lib/use_cases/ds_button_use_cases.dart`, `ds_text_field_use_cases.dart`, and `ds_loading_indicator_use_cases.dart`, following the contract's catalog layout, with knobs for every parameter except callbacks
+- [X] T073 [P] [US4] Create the molecule use cases in `widgetbook/lib/use_cases/ds_card_use_cases.dart`, `ds_list_tile_use_cases.dart`, `ds_inline_message_use_cases.dart`, and `ds_empty_state_use_cases.dart`, the same way
+- [X] T074 [P] [US4] Create the template use cases in `widgetbook/lib/use_cases/ds_page_scaffold_use_cases.dart`
+- [X] T075 [P] [US4] Create `widgetbook/lib/brand_files/brand_file_use_cases.dart`:
   - a token preview for each valid brand: color scales, semantic roles in light and dark, the type scale, spacing, and radius;
   - a problem report for each invalid file (`path · type · message`).
-- [ ] T076 [US4] Create `widgetbook/lib/main.dart`: load the brands, then build `Widgetbook.material` with the addons outermost first:
+- [X] T076 [US4] Create `widgetbook/lib/main.dart`: load the brands, then build `Widgetbook.material` with the addons outermost first:
   - `ViewportAddon` with one phone, one tablet, and `Viewports.none`;
   - `MaterialThemeAddon` with `DsTheme.light()` and `DsTheme.dark()`;
   - `DsBrandAddon`.
@@ -283,25 +283,26 @@ description: "Task list for the multi-brand Design System in its own repository"
 
 ### Tests for User Story 5
 
-- [ ] T078 [P] [US5] Write `test/support/ds_golden_comparator_test.dart`, covering the contract's three comparison cases: a 3% difference passes and reports `3.00%`; a 6% difference fails, names the image, and writes `failures/`; a missing golden fails with a message naming `--update-goldens`
+- [X] T078 [P] [US5] Write `test/support/ds_golden_comparator_test.dart`, covering the contract's three comparison cases: a 3% difference passes and reports `3.00%`; a 6% difference fails, names the image, and writes `failures/`; a missing golden fails with a message naming `--update-goldens`
 
 ### Implementation for User Story 5
 
-- [ ] T079 [P] [US5] Copy Roboto Regular, Medium, and Bold, and MaterialIcons, from `$FLUTTER_ROOT/bin/cache/artifacts/material_fonts/` into `test/fonts/`, with their Apache-2.0 `LICENSE`. Never declare them as package assets.
-- [ ] T080 [US5] Create `test/support/ds_golden_comparator.dart`, as in the contract: `DsGoldenComparator extends LocalFileComparator`, with `threshold = 0.05` as the single place the tolerance is set (FR-041)
-- [ ] T081 [P] [US5] Create `test/support/ds_test_fonts.dart`: `DsTestFonts.load()` registers Roboto as `Roboto` and `Forest Sans`, and MaterialIcons, through `FontLoader`
-- [ ] T082 [US5] Create `test/flutter_test_config.dart`, which installs `DsGoldenComparator` and loads the test fonts. Depends on T080 and T081.
-- [ ] T083 [US5] Create `test/support/ds_golden_matrix.dart`:
-  - it builds golden cases from the accessibility harness's case list × `DsTestBrands.all` × both modes;
-  - each case is cropped to a `RepaintBoundary` with `context.dsSpacing.md` padding on the mode's `background`, at a fixed surface size and a DPR of 2.0;
+- [X] T079 [P] [US5] Copy Roboto Regular, Medium, and Bold, and MaterialIcons, from `$FLUTTER_ROOT/bin/cache/artifacts/material_fonts/` into `test/fonts/`, with their license files (Roboto is Apache-2.0; the SDK's MaterialIcons is CC BY 4.0). Never declare them as package assets.
+- [X] T080 [US5] Create `test/support/ds_golden_comparator.dart`, as in the contract: `DsGoldenComparator extends LocalFileComparator`, with `threshold = 0.05` as the single place the tolerance is set (FR-041)
+- [X] T081 [P] [US5] Create `test/support/ds_test_fonts.dart`: `DsTestFonts.load()` registers Roboto as `Roboto` and `Forest Sans`, and MaterialIcons, through `FontLoader`
+- [X] T082 [US5] Create `test/flutter_test_config.dart`, which installs `DsGoldenComparator` and loads the test fonts. Depends on T080 and T081.
+- [X] T083 [US5] Create `test/support/ds_golden_matrix.dart`:
+  - it builds golden cases from the accessibility harness's case list × `DsTestBrands.all` × both modes. The case lists move to `test/support/ds_component_cases.dart`, which both the accessibility tests and the golden tests read;
+  - each case is cropped to a `RepaintBoundary` with `context.dsSpacing.md` padding on the mode's `background`, at a fixed surface size and a DPR of 2.0 (captured with `toImage(pixelRatio: 2.0)`);
   - images are named per `data-model.md` *Golden image* (path);
   - indeterminate indicators are captured at a fixed 500 ms tick;
+  - family-less brand styles are drawn with `Roboto`, because the test engine draws them as blocks ([research R10](research.md#r10-golden-tests-and-the-5-comparator));
   - every case is tagged `golden`.
-- [ ] T084 [P] [US5] Write `test/components/ds_button_golden_test.dart`, `ds_text_field_golden_test.dart`, and `ds_loading_indicator_golden_test.dart` using the matrix
-- [ ] T085 [P] [US5] Write `test/components/ds_card_golden_test.dart`, `ds_list_tile_golden_test.dart`, `ds_inline_message_golden_test.dart`, and `ds_empty_state_golden_test.dart` using the matrix
-- [ ] T086 [P] [US5] Write `test/components/ds_page_scaffold_golden_test.dart` using the matrix
-- [ ] T087 [US5] Run `flutter test --update-goldens --tags golden` on macOS. Review the images in `test/components/goldens/`, and check that each component has one image per state × brand × mode (SC-008).
-- [ ] T088 [US5] Write `test/components/golden_sensitivity_test.dart`. It keeps the primary-color list of SC-009 (the filled primary `DsButton`, enabled and loading, and `DsLoadingIndicator`, in light and dark), renders each image with the Forest brand whose `color.brand.600` is changed, and fails if any image on the list passes the comparator. Failure output goes to a temporary folder.
+- [X] T084 [P] [US5] Write `test/components/ds_button_golden_test.dart`, `ds_text_field_golden_test.dart`, and `ds_loading_indicator_golden_test.dart` using the matrix
+- [X] T085 [P] [US5] Write `test/components/ds_card_golden_test.dart`, `ds_list_tile_golden_test.dart`, `ds_inline_message_golden_test.dart`, and `ds_empty_state_golden_test.dart` using the matrix
+- [X] T086 [P] [US5] Write `test/components/ds_page_scaffold_golden_test.dart` using the matrix
+- [X] T087 [US5] Run `flutter test --update-goldens --tags golden` on macOS. Review the images in `test/components/goldens/`, and check that each component has one image per state × brand × mode (SC-008).
+- [X] T088 [US5] Write `test/components/golden_sensitivity_test.dart`. It keeps the primary-color list of the golden-test contract (the filled primary `DsButton`, enabled and loading, and `DsLoadingIndicator` at the large icon size, in light and dark), renders each image with the Forest brand whose primary-action steps are changed (`color.brand.600` for light, `color.brand.300` for dark), and fails if any image on the list passes the comparator. Failure output goes to a temporary folder.
 - [ ] T089 [US5] Run the goldens on Linux with `docker run --rm -v "$PWD":/w -w /w ghcr.io/cirruslabs/flutter:3.47.9 flutter test --tags golden`. If an image differs by more than 5%, crop it tighter and regenerate it. Never raise the threshold. Then run [quickstart.md](quickstart.md) V6.
 
 **Checkpoint**: Visual changes are caught on any developer's machine.
@@ -447,11 +448,11 @@ description: "Task list for the multi-brand Design System in its own repository"
   - check `foundations/example/lib/transfers.dart` for removed names.
 - [ ] T133 [P] Migrate the Foundations tests: in `foundations/example/test/design_system_reexport_test.dart`, `extension<DsColors>()` becomes a `DsTokens` or `context.dsColors` read; in `foundations/test/architecture/ambiguous_exports_test.dart`, the static `DsSpacing.md` becomes `DsSpacingStep.md`
 - [ ] T134 [P] Write `foundations/example/test/multi_brand_test.dart`, which imports only `package:foundations/foundations.dart` and in Gherkin:
-  - parses a brand JSON with `DsBrandFile`;
+  - parses a brand JSON with `DsBrandParser`;
   - places it at the top level and inside a `DsBrandScope`;
   - runs `DsContrastGate.check`;
   - uses `DsGap` and `context.dsSpacing`.
-- [ ] T135 [P] Update the library docs in `foundations/lib/foundations.dart`. They name `DsBrandScope`, `DsBrandFile`, `DsContrastGate`, `DsGap`, and `context.dsSpacing` instead of the static `DsSpacing`.
+- [ ] T135 [P] Update the library docs in `foundations/lib/foundations.dart`. They name `DsBrandScope`, `DsBrandParser`, `DsContrastGate`, `DsGap`, and `context.dsSpacing` instead of the static `DsSpacing`.
 - [ ] T136 Add the Foundations `0.2.0` CHANGELOG entry to `foundations/CHANGELOG.md`, **marked breaking**: "Delivers design_system 0.2.0 (breaking: see its Migration notes)." Run quickstart V13: `flutter analyze`, `flutter test`, the example tests, and `tool/git_consumer_smoke.sh`, which updates to tag `v0.2.0`. Exactly one `design_system` version resolves.
 - [ ] T137 ⚠ With the user's go-ahead, commit and push Foundations. Then, in the container, bump the `design-system` submodule to the `v0.2.0` commit and `foundations` to its new commit, and commit both.
 - [ ] T138 [P] Update `specs/002-multi-brand-design-system/plan.md` Risks with what implementation found (Widgetbook API differences, the lint `git:` outcome, any golden crops) and keep `research.md` in step
@@ -507,14 +508,14 @@ Task: "T043 Migrate the template in lib/src/components/templates/ and its test"
 
 ```bash
 # Tests first, together:
-Task: "T047 Parser tests in test/brand_file/ds_brand_file_test.dart"
+Task: "T047 Parser tests in test/brand_file/ds_brand_parser_test.dart"
 Task: "T048 Brand file tests in test/brand_file/brand_files_test.dart"
 Task: "T049 Runtime switch tests in test/theme/ds_brand_switch_test.dart"
 Task: "T050 Constructor scan in test/architecture/component_constructor_test.dart"
 
 # Then the independent parser pieces:
-Task: "T051 DsBrandFileException in lib/src/exceptions/ds_brand_file_exception.dart"
-Task: "T052 DsBrandFileProblem in lib/src/brand_file/ds_brand_file_problem.dart"
+Task: "T051 DsBrandParseException in lib/src/exceptions/ds_brand_parse_exception.dart"
+Task: "T052 DsBrandParseFailure.exceptions in lib/src/brand_file/ds_brand_parse_result.dart"
 Task: "T053 DsBrandParseResult in lib/src/brand_file/ds_brand_parse_result.dart"
 Task: "T058 white_label.json and T059 sample_forest.json in widgetbook/brands/"
 ```

@@ -24,8 +24,12 @@ final class DsGoldenComparator extends LocalFileComparator {
     }
     final error = await generateFailureOutput(result, golden, basedir);   // writes failures/*.png
     result.dispose();
-    throw FlutterError('$error\nMeasured ${(result.diffPercent * 100).toStringAsFixed(2)}% > 5.00% allowed.');
+    throw FlutterError('$error\nMeasured ${(result.diffPercent * 100).toStringAsFixed(2)}% > 5.00% allowed. …');
   }
+
+  // A missing golden fails with a message naming `flutter test --update-goldens --tags golden`.
+  @override
+  Future<List<int>> getGoldenBytes(Uri golden) async { … }
 }
 ```
 
@@ -49,12 +53,25 @@ Future<void> testExecutable(FutureOr<void> Function() testMain) async {
 | Brand | `white_label` and `forest`, read from `widgetbook/brands/` |
 | Mode | `light`, `dark` |
 
-- **Path**: `test/components/goldens/<component>/<state>__<brand>__<mode>.png`, for example `ds_button/loading__forest__dark.png`.
+- **Path**: `test/components/goldens/<component>/<state>__<brand>__<mode>.png`, for example `ds_button/loading__forest__dark.png`. The state is the harness key in file-name form (`showing an error` → `showing_an_error`).
+- **Cases**: `test/support/ds_component_cases.dart` holds each component's states and its golden surface size. The component's accessibility test and its golden test both read that list.
 - **Rendering**:
   - Each image holds one component in one state. It is cropped to a `RepaintBoundary` around the component, with `context.dsSpacing.md` padding, on the mode's `background` (FR-043).
-  - The surface size is fixed per component, and `devicePixelRatio` is 2.0 (FR-044).
+  - The surface size is fixed per component, and `devicePixelRatio` is 2.0 (FR-044). The image is captured with `RenderRepaintBoundary.toImage(pixelRatio: 2.0)`, because `matchesGoldenFile(finder)` captures at a pixel ratio of 1.0.
   - Animations are settled before capture. Indeterminate progress indicators are captured at a fixed tick with `tester.pump(Duration(milliseconds: 500))`.
+  - A brand that names only generic families, such as the white label, means "the platform font". The test engine draws family-less text as blocks, whatever fonts are loaded, so the matrix gives such styles the `Roboto` family: the platform font of the Android target that widget tests emulate.
 - **Tags**: golden tests carry the tag `golden`, which is declared in `dart_test.yaml`.
+
+### Primary-color list
+
+These images must fail when the Forest brand's primary-action color changes (SC-009). The color is `color.brand.600` in light mode and `color.brand.300` in dark mode.
+
+| Component | States |
+|-----------|--------|
+| `DsButton` | `primary`, `loading` |
+| `DsLoadingIndicator` | `spinning at the large icon size` |
+
+The default-size loading indicator is not on the list. Its ring fills under 5% of its image (a changed Forest color measures 4.94%), so the tolerance hides the change. Its color is covered by the behavior test.
 
 ## Commands
 
@@ -85,5 +102,5 @@ Given two images differing in 3% of pixels   When compared, Then the comparison 
 Given two images differing in 6% of pixels   When compared, Then it fails, names the image, reports 6.00%, and writes failures/
 Given a golden that does not exist           When compared, Then it fails and the message names --update-goldens
 // Feature: A real visual change is caught
-Given the forest brand with brand.600 changed  When the DsButton primary golden runs, Then it fails (SC-009)
+Given the forest brand with brand.600 and brand.300 changed  When each golden on the primary-color list runs, Then it fails (SC-009)
 ```
