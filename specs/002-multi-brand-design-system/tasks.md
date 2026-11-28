@@ -317,32 +317,32 @@ description: "Task list for the multi-brand Design System in its own repository"
 
 ### Tests for User Story 6
 
-- [ ] T090 [P] [US6] Write `test/contrast/ds_contrast_gate_test.dart`, with the fixture `test/contrast/fixtures/pale_brand.json`:
+- [X] T090 [P] [US6] Write `test/contrast/ds_contrast_gate_test.dart`, with the fixture `test/contrast/fixtures/pale_brand.json`:
   - every pair of `data-model.md` *Contrast gate pairs* is checked in both modes at its minimum;
   - the pale fixture reports every failing pair, with mode, roles, ratio, and required ratio;
   - `DsBrand.whiteLabel` and every `widgetbook/brands/*.json` pass (FR-018, FR-047).
-- [ ] T091 [P] [US6] Write `test/theme/ds_contrast_warning_test.dart`: in debug, placing the pale brand through `DsTheme` or `DsBrandScope` prints exactly one warning per brand that names the failing pairs, two different failing brands that share an id each warn, and the brand renders unaltered (FR-021, FR-048). The `DsBrandScope` case needs US3.
-- [ ] T092 [P] [US6] Write the rule tests `lints/test/ds_avoid_literal_color_test.dart`, `ds_avoid_literal_spacing_test.dart`, `ds_avoid_literal_component_value_test.dart`, and `ds_avoid_primitive_color_test.dart` with `analyzer_testing`, covering the lint contract's positive and negative cases, including the out-of-scope file for the two component-only rules
+- [X] T091 [P] [US6] Write `test/theme/ds_contrast_warning_test.dart`: in debug, placing the pale brand through `DsTheme` or `DsBrandScope` prints exactly one warning per brand that names the failing pairs, two different failing brands that share an id each warn, and the brand renders unaltered (FR-021, FR-048). The `DsBrandScope` case needs US3.
+- [X] T092 [P] [US6] Write the rule tests `lints/test/ds_avoid_literal_color_test.dart`, `ds_avoid_literal_spacing_test.dart`, `ds_avoid_literal_component_value_test.dart`, and `ds_avoid_primitive_color_test.dart` with `analyzer_testing`, covering the lint contract's positive and negative cases, including the out-of-scope file for the two component-only rules
 
 ### Implementation for User Story 6
 
-- [ ] T093 [P] [US6] Create `lib/src/contrast/ds_contrast_report.dart`: `DsContrastReport` and `DsContrastViolation` (`data-model.md` *DsContrastReport.brandId*, *DsContrastReport.violations*, *DsContrastReport.passed*, *DsContrastViolation.brightness*, *DsContrastViolation.foreground*, *DsContrastViolation.background*, *DsContrastViolation.ratio*, *DsContrastViolation.requiredRatio*)
-- [ ] T094 [US6] Create `lib/src/contrast/ds_contrast_gate.dart`: `DsContrastGate.check(brand)` runs the pair table in both modes with the WCAG formula in `lib/src/contrast/ds_contrast.dart`. Export the gate and the report types from `lib/design_system.dart`, with a "Usage from a host test" example (US6 scenario 3). Depends on T093.
-- [ ] T095 [US6] In `lib/src/theme/ds_theme.dart`, run the gate in `DsTheme.forBrightness` inside `assert` and warn once per brand, keyed by the `DsBrand` value ([research R7](research.md#r7-debug-only-warnings-warn-once)). `DsBrandScope` goes through `forBrightness`, so both placements warn, and release builds never run the gate.
-- [ ] T096 [US6] Show the contrast report in the Widgetbook (FR-037, US4 scenario 8). Depends on US4.
+- [X] T093 [P] [US6] Create `lib/src/contrast/ds_contrast_report.dart`: `DsContrastReport` and `DsContrastViolation` (`data-model.md` *DsContrastReport.brandId*, *DsContrastReport.violations*, *DsContrastReport.passed*, *DsContrastViolation.brightness*, *DsContrastViolation.foreground*, *DsContrastViolation.background*, *DsContrastViolation.ratio*, *DsContrastViolation.requiredRatio*)
+- [X] T094 [US6] Create `lib/src/contrast/ds_contrast_gate.dart`: `DsContrastGate.check(brand)` runs the pair table in both modes with the WCAG formula in `lib/src/contrast/ds_contrast.dart`. Export the gate and the report types from `lib/design_system.dart`, with a "Usage from a host test" example (US6 scenario 3). Depends on T093.
+- [X] T095 [US6] In `lib/src/theme/ds_theme.dart`, run the gate in `DsTheme.forBrightness` inside `assert` and warn once per brand, keyed by the `DsBrand` value ([research R7](research.md#r7-debug-only-warnings-warn-once)). `DsBrandScope` goes through `forBrightness`, so both placements warn, and release builds never run the gate.
+- [X] T096 [US6] Show the contrast report in the Widgetbook (FR-037, US4 scenario 8). Depends on US4.
   - Add startup step 5 to `widgetbook/lib/brand_files/brand_file_loader.dart`.
   - Prefix failing brands with `⚠ ` in `widgetbook/lib/addons/ds_brand_addon.dart`.
   - Head their preview with the report in `widgetbook/lib/brand_files/brand_file_use_cases.dart`.
   - Add the low-contrast case to `widgetbook/test/catalog_coverage_test.dart`.
-- [ ] T097 [US6] Create `lints/pubspec.yaml` (`design_system_lints`, `publish_to: none`, `analysis_server_plugin: 0.3.26`, `analyzer: 14.7.0`; dev: `analyzer_testing: 0.4.5`, `test_reflective_loader: 0.6.0`, `test`) and `lints/analysis_options.yaml`
-- [ ] T098 [P] [US6] Create `lints/lib/src/rules/ds_avoid_literal_color.dart` per the lint contract's rule table, with a `static const` `LintCode` and the `context.isInLibDir` check
-- [ ] T099 [P] [US6] Create `lints/lib/src/rules/ds_avoid_literal_spacing.dart` the same way
-- [ ] T100 [P] [US6] Create `lints/lib/src/rules/ds_avoid_literal_component_value.dart`, scoped to `package:design_system/src/components/**`
-- [ ] T101 [P] [US6] Create `lints/lib/src/rules/ds_avoid_primitive_color.dart`, scoped to `package:design_system/src/components/**`
-- [ ] T102 [US6] Create `lints/lib/main.dart`, with a top-level `final plugin = DsLintsPlugin();` that registers the four warning rules. `dart test` passes in `lints/`. Depends on T098–T101.
-- [ ] T103 [US6] Enable the plugin in the root `analysis_options.yaml` (`plugins: design_system_lints: path: lints`), and fix every report until `flutter analyze` shows 0 issues (FR-050)
-- [ ] T104 [US6] Run the consumer opt-in check of quickstart V8 in a scratch app in the container, using the `git:` source. Record whether `git:` works, or whether the `path: ../design-system/lints` fallback is needed, in `specs/002-multi-brand-design-system/research.md` R11 and `contracts/lint-rules.md`. Delete the scratch app afterwards.
-- [ ] T105 [US6] Run [quickstart.md](quickstart.md) V7 and V8
+- [X] T097 [US6] Create `lints/pubspec.yaml` (`design_system_lints`, `publish_to: none`, `analysis_server_plugin: 0.3.26`, `analyzer: 14.7.0`; dev: `analyzer_testing: 0.4.5`, `test`) and `lints/analysis_options.yaml`. `test_reflective_loader` isn't needed: the rule tests drive `AnalysisRuleTest` from `package:test` groups ([research R11](research.md#r11-token-lint-rules)).
+- [X] T098 [P] [US6] Create `lints/lib/src/rules/ds_avoid_literal_color.dart` per the lint contract's rule table, with a `static const` `LintCode` and the `context.isInLibDir` check
+- [X] T099 [P] [US6] Create `lints/lib/src/rules/ds_avoid_literal_spacing.dart` the same way
+- [X] T100 [P] [US6] Create `lints/lib/src/rules/ds_avoid_literal_component_value.dart`, scoped to `package:design_system/src/components/**`
+- [X] T101 [P] [US6] Create `lints/lib/src/rules/ds_avoid_primitive_color.dart`, scoped to `package:design_system/src/components/**`
+- [X] T102 [US6] Create `lints/lib/main.dart`, with a top-level `final plugin = DsLintsPlugin();` that registers the four warning rules. `dart test` passes in `lints/`. Depends on T098–T101.
+- [X] T103 [US6] Enable the plugin in the root `analysis_options.yaml` (`plugins: design_system_lints: path: lints`), and fix every report until `dart analyze` shows 0 issues (FR-050). `flutter analyze` doesn't run analyzer plugins ([research R11](research.md#r11-token-lint-rules)).
+- [X] T104 [US6] Run the consumer opt-in check of quickstart V8 in a scratch app in the container, using the `git:` source. Record whether `git:` works, or whether the `path: ../design-system/lints` fallback is needed, in `specs/002-multi-brand-design-system/research.md` R11 and `contracts/lint-rules.md`. Delete the scratch app afterwards.
+- [X] T105 [US6] Run [quickstart.md](quickstart.md) V7 and V8
 
 **Checkpoint**: Inaccessible brands and off-token code are caught automatically.
 

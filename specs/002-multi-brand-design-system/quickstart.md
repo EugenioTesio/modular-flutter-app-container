@@ -130,17 +130,17 @@ cd design-system && flutter test test/contrast
 ## V8 — The lint rules (US6, FR-049–FR-051, SC-011)
 
 ```bash
-cd design-system && flutter analyze && (cd lints && dart test)
+cd design-system && dart analyze && (cd lints && dart test)
 ```
 
 **Expected**:
-- `flutter analyze` reports 0 issues, so the components have no literal values.
+- `dart analyze` reports 0 issues, so the components have no literal values. (`flutter analyze` doesn't run analyzer plugins, so it can't show the rules' reports.)
 - The rule tests pass.
 
 **Consumer opt-in check**:
 1. In a scratch Flutter app inside the container, add the `git:` plugin source from [lint-rules.md](contracts/lint-rules.md#opting-in).
 2. Write `Container(color: const Color(0xFF00FF00), padding: const EdgeInsets.all(12))`.
-3. Run `flutter analyze`. It reports `ds_avoid_literal_color` and `ds_avoid_literal_spacing`, each with its suggested replacement.
+3. Run `dart analyze`. It reports `ds_avoid_literal_color` and `ds_avoid_literal_spacing`, each with its suggested replacement.
 
 If `git:` isn't accepted, repeat with `path: ../design-system/lints`, and record the result in `research.md` R11.
 

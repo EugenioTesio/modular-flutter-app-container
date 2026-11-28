@@ -40,7 +40,7 @@ The interim `design_system` package leaves `foundations/packages/design_system/`
 - **`widgetbook/`** (`design_system_widgetbook`, unpublished): `widgetbook: 3.25.0` and `design_system: path: ../`.
 - **`lints/`** (`design_system_lints`):
   - runtime: `analysis_server_plugin: 0.3.26` and `analyzer: 14.7.0`;
-  - dev: `analyzer_testing: 0.4.5`, `test_reflective_loader: 0.6.0`, and `test`.
+  - dev: `analyzer_testing: 0.4.5` and `test`.
 - **Foundations**: `design_system` as a git dependency (`ref: v0.1.1`, then `v0.2.0`). Its other dependencies are unchanged.
 
 **Storage**: N/A. Brand files are passed in as content, and the Design System never reads storage, assets, or the network (FR-013). Only the Widgetbook reads its own `brands/` assets.

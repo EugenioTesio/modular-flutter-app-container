@@ -65,7 +65,7 @@ A **review** reports C1–C13 for an existing component, and names the file and 
 
 The script runs these steps in order, stops at the first failure, and prints which step failed:
 
-1. `flutter analyze` at the root. This includes the plugin, and must report 0 issues.
+1. `dart analyze` at the root. It runs the plugin (`flutter analyze` doesn't), and must report 0 issues.
 2. `flutter analyze` in `widgetbook/`.
 3. `dart analyze` in `lints/`.
 4. `flutter test` at the root, with goldens and the accessibility harness.

@@ -242,7 +242,7 @@ All three are reported with `debugPrint`, inside `assert(() { … }())`. They ar
 ## R11. Token lint rules
 
 **Decision**:
-- **Package**: `design_system_lints` in `lints/`. It is a Dart package with `analysis_server_plugin: 0.3.26` and `analyzer: 14.7.0` (both require SDK `^3.13.0`, which matches the local 3.13.7), and is tested with `analyzer_testing: 0.4.5` and `test_reflective_loader: 0.6.0`.
+- **Package**: `design_system_lints` in `lints/`. It is a Dart package with `analysis_server_plugin: 0.3.26` and `analyzer: 14.7.0` (both require SDK `^3.13.0`, which matches the local 3.13.7), and is tested with `analyzer_testing: 0.4.5`. The rule tests drive `AnalysisRuleTest` from `package:test` groups, so they keep Gherkin names; `test_reflective_loader` isn't needed.
 - **Entry point**: `lib/main.dart` declares a top-level `plugin` whose `register` adds four **warning** rules. Warning rules are on by default once the plugin is enabled, and each can be turned off under `diagnostics:`.
 
 | Rule | Where it applies | Reports |
@@ -267,10 +267,16 @@ All three are reported with `debugPrint`, inside `assert(() { … }())`. They ar
 
   `git:` is not documented for plugins (only hosted and `path:` are). If quickstart V8 shows that `git:` doesn't resolve, the fallback is `path: ../design-system/lints`, using the container checkout.
 
-**Rationale**: Dart 3.10+ runs first-party plugins in the analysis server, and `dart analyze`/`flutter analyze` report their diagnostics on the command line. That avoids the `custom_lint` runner and its separate process, and keeps the lint dev-only (FR-051).
+**Rationale**: Dart 3.10+ runs first-party plugins in the analysis server, and `dart analyze` reports their diagnostics on the command line. That avoids the `custom_lint` runner and its separate process, and keeps the lint dev-only (FR-051).
 
 **Alternatives considered**:
-- *`custom_lint`*: a separate runner, and it doesn't show up in `flutter analyze`.
+- *`custom_lint`*: a separate runner, and it doesn't show up in `dart analyze`.
+
+**Found during implementation** (2026-11-27):
+- `flutter analyze` (Flutter 3.47.9) does not run analyzer plugins: with deliberate violations in `lib/`, it reported 0 issues while `dart analyze` reported each one. The repository's checks and consumers therefore use `dart analyze`.
+- Both plugin sources work. A scratch consumer reported both rules through `git:` (`url`, `path: lints`, `ref`, checked against a local git repository because `v0.2.0` isn't tagged yet) and through `path: ../design-system/lints`. The consumer's `pubspec.lock` gained no package from the plugin (FR-051). Re-check the remote `git:` source once `v0.2.0` is tagged.
+- `ds_avoid_literal_color` reports a `Color` construction only when every argument is a number literal. The brand parser builds colors from computed channel values, which aren't literal colors. The white label's primitives in `lib/src/brand/ds_brand.dart` are exempt with a documented `ignore_for_file`.
+- `analyzer_testing`'s bundled Flutter mocks lack `Colors.transparent`, `EdgeInsetsDirectional`, and `SizedBox.square`, so the rule tests supply their own small `flutter` stub package.
 - *Adopting `flutter_design_guard` or `ripplearc_linter`*: generic rules, and they can't name this system's tokens in corrections.
 - *Hosting the lint package on pub.dev*: rejected. The repository is `publish_to: none`.
 
