@@ -146,7 +146,7 @@ design-system/
 │       ├── brand/               # ds_brand.dart (+ white label), ds_brand_colors.dart, ds_color_scale.dart,
 │       │                        #   ds_brand_typography.dart, ds_type_style.dart
 │       ├── brand_file/          # ds_brand_parser.dart (parseJson/parseMap), ds_brand_parse_result.dart,
-│       │                        #   internal: dtcg_reader, dtcg_references, dtcg_values
+│       │                        #   internal: ds_design_tokens_reader, ds_design_tokens_resolver, ds_design_tokens_value_converter
 │       ├── exceptions/          # ds_brand_parse_exception.dart (user convention: one file per exception)
 │       ├── tokens/              # ds_tokens.dart (ThemeExtension), ds_colors.dart, ds_color_role.dart, ds_typography.dart,
 │       │                        #   ds_spacing.dart (+ DsSpacingStep), ds_radius.dart, ds_border_widths.dart,

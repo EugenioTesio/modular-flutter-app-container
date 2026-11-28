@@ -181,9 +181,9 @@ description: "Task list for the multi-brand Design System in its own repository"
 - [X] T051 [P] [US2] Create `lib/src/exceptions/ds_brand_parse_exception.dart`: `DsBrandParseException implements Exception`, one per problem, and the `DsBrandParseExceptionType` enum (`data-model.md` *DsBrandParseException.path*, *DsBrandParseException.type*, *DsBrandParseException.message*)
 - [X] T052 [P] [US2] Make `DsBrandParseFailure` hold the list of exceptions, never empty and ordered by path (`data-model.md` *DsBrandParseFailure.exceptions*). This replaced a separate problem class (research R4).
 - [X] T053 [P] [US2] Create `lib/src/brand_file/ds_brand_parse_result.dart`: the sealed `DsBrandParseResult`, `DsBrandParseSuccess`, and `DsBrandParseFailure` (`data-model.md` *DsBrandParseSuccess.brand*, *DsBrandParseFailure.exceptions*)
-- [X] T054 [US2] Create the internal `lib/src/brand_file/dtcg_reader.dart`: validation phases 1 and 2 of `data-model.md` *Brand file parsing* (read the JSON, check names and nodes, inherit `$type` from groups without inferring it), collecting problems instead of stopping. Depends on T051–T053.
-- [X] T055 [US2] Create the internal `lib/src/brand_file/dtcg_references.dart`: phase 3, resolving curly aliases, JSON Pointer `$ref`, `$extends` deep merges, and `$root`. It detects cycles and reports every member, per the contract's References section. Depends on T054.
-- [X] T056 [P] [US2] Create the internal `lib/src/brand_file/dtcg_values.dart`: converts `color`, `dimension`, `fontFamily`, `fontWeight`, `number`, and `typography` per the contract's "Supported value types" table (`rem` × 16, generic families become null, keywords map to the nearest `FontWeight`)
+- [X] T054 [US2] Create the internal `lib/src/brand_file/ds_design_tokens_reader.dart`: validation phases 1 and 2 of `data-model.md` *Brand file parsing* (read the JSON, check names and nodes, inherit `$type` from groups without inferring it), collecting problems instead of stopping. Depends on T051–T053.
+- [X] T055 [US2] Create the internal `lib/src/brand_file/ds_design_tokens_resolver.dart`: phase 3, resolving curly aliases, JSON Pointer `$ref`, `$extends` deep merges, and `$root`. It detects cycles and reports every member, per the contract's References section. Depends on T054.
+- [X] T056 [P] [US2] Create the internal `lib/src/brand_file/ds_design_tokens_value_converter.dart`: converts `color`, `dimension`, `fontFamily`, `fontWeight`, `number`, and `typography` per the contract's "Supported value types" table (`rem` × 16, generic families become null, keywords map to the nearest `FontWeight`)
 - [X] T057 [US2] Create `lib/src/brand_file/ds_brand_parser.dart`:
   - `DsBrandParser.parseJson`, `parseMap`, and `supportedSchemaVersions = {1}`;
   - phase 4: the metadata (`data-model.md` *Metadata.id*, *Metadata.name*, *Metadata.schemaVersion*), then the 59 required paths of `data-model.md` *Brand file schema (version 1)* with the *DsBrand* validation;
@@ -392,20 +392,20 @@ description: "Task list for the multi-brand Design System in its own repository"
 
 ### Tests for User Story 9
 
-- [ ] T118 [P] [US9] Write `test/architecture/lifecycle_test.dart`:
+- [X] T118 [P] [US9] Write `test/architecture/lifecycle_test.dart`:
   - each component's documented `**Status**:` line matches `info.status`;
   - every deprecated element carries `@Deprecated('Use <X>. Removed in <version>.')`;
   - `DsBrand.standard` is deprecated in favor of `DsBrand.whiteLabel`, with removal in 0.3.0 (FR-067).
 
 ### Implementation for User Story 9
 
-- [ ] T119 [US9] Add `@Deprecated('Use DsBrand.whiteLabel. Removed in 0.3.0.') static const DsBrand standard = whiteLabel;` to `lib/src/brand/ds_brand.dart`, with docs
-- [ ] T120 [US9] Fill the `Unreleased` section of `CHANGELOG.md` with the `0.2.0` content from the release contract:
+- [X] T119 [US9] Add `@Deprecated('Use DsBrand.whiteLabel. Removed in 0.3.0.') static const DsBrand standard = whiteLabel;` to `lib/src/brand/ds_brand.dart`, with docs
+- [X] T120 [US9] Fill the `Unreleased` section of `CHANGELOG.md` with the `0.2.0` content from the release contract:
   - Added, Changed (including instant brand and mode switches), Deprecated, and Removed;
   - **Migration**, with a before and after snippet for each element in the API contract's removed table, for `DsCard.padding`, for `DsLoadingIndicator.size`, and for `themeAnimationStyle: AnimationStyle.noAnimation`;
   - **Brand-schema versions accepted: 1**.
-- [ ] T121 [P] [US9] Add a "Versions and lifecycle" section to `README.md`: semver before 1.0, the component statuses, the deprecation policy, and brand-schema versions
-- [ ] T122 [US9] Run [quickstart.md](quickstart.md) V11
+- [X] T121 [P] [US9] Add a "Versions and lifecycle" section to `README.md`: semver before 1.0, the component statuses, the deprecation policy, and brand-schema versions
+- [X] T122 [US9] Run [quickstart.md](quickstart.md) V11. V11's `## [0.2.0]` heading appears when T129 turns `Unreleased` into the release; until then the Migration section and brand-schema line sit under `Unreleased`. The deprecation warning shows in consumer packages (`deprecated_member_use`), not inside the package itself
 
 **Checkpoint**: Consumers can tell how stable each component is and how to upgrade.
 
