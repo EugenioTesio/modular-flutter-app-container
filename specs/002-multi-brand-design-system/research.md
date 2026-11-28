@@ -298,6 +298,23 @@ All three are reported with `debugPrint`, inside `assert(() { … }())`. They ar
 - *A runtime toggle in an `InheritedWidget`*: rejected. It would let a production build turn identifiers on, and FR-058 requires a build switch.
 - *Using `Key`s*: not visible to UI automation tools.
 
+**Found during implementation** (2026-11-28):
+- No Material widget in Flutter 3.47.9 takes a semantics identifier, and where a plain `Semantics(identifier:)` lands depends on the child:
+  - Above a widget whose own semantics is not a boundary (`TextField`, `ListTile`, `CircularProgressIndicator`), it joins the node that widget forms.
+  - Above a container boundary (`TextButton`, or a component's own `Semantics(container: true)`), it forms a separate parent node with no label.
+  - Inside a container, it moves the label onto a new child node.
+- `DsQaSemantics` therefore has three placements:
+  - the default constructor annotates the node of a non-boundary child (`DsTextField`, `DsListTile`, `DsLoadingIndicator`);
+  - `.merged` wraps the child in `MergeSemantics`, for a child that forms exactly one node behind a boundary (`DsButton`);
+  - `.group` adds an unlabelled `Semantics(container: true, explicitChildNodes: true)` node that holds only the identifier, for components that form no node of their own (static `DsCard`, `DsEmptyState`, `DsPageScaffold`). Their own nodes stay as they are.
+- Components that build their own `Semantics` node (tappable `DsCard`, `DsInlineMessage`) pass `DsQaSemantics.identifierOf(qaIdentifier)` to its `identifier`.
+- The QA run checks three things for 15 cases that cover every component and each semantics shape:
+  - the identifier is found;
+  - the found node holds the component's label, or is the unlabelled group node;
+  - the nodes a screen reader reaches (label, value, hint, tooltip, actions, flags, and role, in traversal order) equal those of the same build without the identifier.
+
+  The default run compares the whole semantics tree with ids and object hashes removed.
+
 ## R13. Developer guidelines overlay
 
 **Decision**:
@@ -315,6 +332,14 @@ All three are reported with `debugPrint`, inside `assert(() { … }())`. They ar
 **Alternatives considered**:
 - *Brand-colored outlines*: these would disappear in some brands, and debug colors must look the same in every brand.
 - *Flutter's `debugPaintSizeEnabled`*: global, and has no idea of atomic levels.
+
+**Found during implementation** (2026-11-28):
+- At first, `DsGuidelinesFrame` and `DsGap` always kept their `CustomPaint` in debug builds, with no painter while the overlay was off. That changed the render object a component's element maps to, so `tester.getSemantics(find.byType(DsButton))` returned an ancestor's node, which would break consumers' widget tests.
+- Now both return their child unchanged when nothing can turn the overlay on (no `DsGuidelines` above and no build switch), so the default tree is the same as before the overlay existed. Below a `DsGuidelines`, they keep the `CustomPaint` whatever `enabled` says, so toggling `enabled` keeps component state and the layout tree stable. The rule is `DsGuidelinesMode.isSwitchable`.
+- The release check ran on web builds of the Widgetbook:
+  - a release build made with `--dart-define=DS_GUIDELINES=true`, with the Guidelines toggle on, showed no outline and no tint;
+  - a profile build with the switch showed them with no toggle;
+  - a profile build without the switch showed them only after the toggle was turned on, with every element in the same place.
 
 ## R14. Component metadata: level, status, catalog
 

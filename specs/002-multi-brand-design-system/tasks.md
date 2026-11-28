@@ -356,9 +356,9 @@ description: "Task list for the multi-brand Design System in its own repository"
 
 ### Tests for User Story 8
 
-- [ ] T106 [P] [US8] Write `test/qa/ds_qa_identifiers_test.dart`: by default no component exposes an identifier, and the semantics tree equals one built without `qaIdentifier` (FR-058, SC-012)
-- [ ] T107 [P] [US8] Write `test/qa/ds_qa_identifiers_enabled_test.dart`, tagged `qa` and skipped unless `DsQaIdentifiers.enabled`: `find.bySemanticsIdentifier` finds each component, and its node keeps the accessible label (FR-059)
-- [ ] T108 [P] [US8] Write `test/guidelines/ds_guidelines_test.dart`:
+- [X] T106 [P] [US8] Write `test/qa/ds_qa_identifiers_test.dart`: by default no component exposes an identifier, and the semantics tree equals one built without `qaIdentifier` (FR-058, SC-012)
+- [X] T107 [P] [US8] Write `test/qa/ds_qa_identifiers_enabled_test.dart`, tagged `qa` and skipped unless `DsQaIdentifiers.enabled`: `find.bySemanticsIdentifier` finds each component, and its node keeps the accessible label (FR-059)
+- [X] T108 [P] [US8] Write `test/guidelines/ds_guidelines_test.dart`:
   - with `DsGuidelines(enabled: true)`, every component paints a dashed outline in its level's color, and `DsGap` is tinted;
   - every `RenderBox` keeps its size and offset (SC-013);
   - off, nothing is painted;
@@ -366,19 +366,19 @@ description: "Task list for the multi-brand Design System in its own repository"
 
 ### Implementation for User Story 8
 
-- [ ] T109 [P] [US8] Create `lib/src/qa/ds_qa_identifiers.dart` (`DsQaIdentifiers.enabled` from `DS_QA_IDENTIFIERS`) and the internal `lib/src/qa/ds_qa_semantics.dart`, which puts `Semantics(identifier:)` on the component's own node only when enabled (`data-model.md` *QA identifier*)
-- [ ] T110 [P] [US8] Create the guidelines files:
+- [X] T109 [P] [US8] Create `lib/src/qa/ds_qa_identifiers.dart` (`DsQaIdentifiers.enabled` from `DS_QA_IDENTIFIERS`) and the internal `lib/src/qa/ds_qa_semantics.dart`, which puts `Semantics(identifier:)` on the component's own node only when enabled (`data-model.md` *QA identifier*)
+- [X] T110 [P] [US8] Create the guidelines files:
   - the internal `lib/src/guidelines/ds_guidelines_mode.dart` (`DsGuidelinesMode.isActive(releaseMode:, requested:)`);
   - `lib/src/guidelines/ds_guidelines.dart` (`data-model.md` *DsGuidelines.enabled*; `buildEnabled = !kReleaseMode && bool.fromEnvironment('DS_GUIDELINES')`);
   - the internal `lib/src/guidelines/ds_guidelines_colors.dart`, with `// ignore_for_file: design_system_lints/ds_avoid_literal_color` and a comment explaining why;
   - the internal `lib/src/guidelines/ds_guidelines_frame.dart`, which draws a dashed outline with a foreground painter.
-- [ ] T111 [US8] Tint `DsGap` in `lib/src/layout/ds_gap.dart` when the guidelines are on, without changing its size. Depends on T110.
-- [ ] T112 [P] [US8] Add `String? qaIdentifier` (`data-model.md` *QA identifier*) through `DsQaSemantics`, and wrap the output in `DsGuidelinesFrame(level: info.level)`, in `lib/src/components/atoms/ds_button.dart`, `ds_text_field.dart`, and `ds_loading_indicator.dart`. Document the new parameter. Depends on T109 and T110.
-- [ ] T113 [P] [US8] Make the same change in `lib/src/components/molecules/ds_card.dart`, `ds_list_tile.dart`, `ds_inline_message.dart`, and `ds_empty_state.dart`
-- [ ] T114 [P] [US8] Make the same change in `lib/src/components/templates/ds_page_scaffold.dart`
-- [ ] T115 [US8] Export `DsQaIdentifiers` and `DsGuidelines` from `lib/design_system.dart`, with house-style docs. Their "Built-in:" paragraphs say that the overlay is always off in release builds.
-- [ ] T116 [US8] Create `widgetbook/lib/addons/ds_guidelines_addon.dart` (`BooleanField('guidelines', initialValue: false)`, which wraps the use case in `DsGuidelines`), and add it as the fourth addon in `widgetbook/lib/main.dart`. Depends on US4.
-- [ ] T117 [US8] Run [quickstart.md](quickstart.md) V9 and V10, including the release check `flutter run --release -d macos --dart-define=DS_GUIDELINES=true` in `widgetbook/`
+- [X] T111 [US8] Tint `DsGap` in `lib/src/layout/ds_gap.dart` when the guidelines are on, without changing its size. Depends on T110.
+- [X] T112 [P] [US8] Add `String? qaIdentifier` (`data-model.md` *QA identifier*) through `DsQaSemantics`, and wrap the output in `DsGuidelinesFrame(level: info.level)`, in `lib/src/components/atoms/ds_button.dart`, `ds_text_field.dart`, and `ds_loading_indicator.dart`. Document the new parameter. Depends on T109 and T110.
+- [X] T113 [P] [US8] Make the same change in `lib/src/components/molecules/ds_card.dart`, `ds_list_tile.dart`, `ds_inline_message.dart`, and `ds_empty_state.dart`
+- [X] T114 [P] [US8] Make the same change in `lib/src/components/templates/ds_page_scaffold.dart`
+- [X] T115 [US8] Export `DsQaIdentifiers` and `DsGuidelines` from `lib/design_system.dart`, with house-style docs. Their "Built-in:" paragraphs say that the overlay is always off in release builds.
+- [X] T116 [US8] Create `widgetbook/lib/addons/ds_guidelines_addon.dart` (`BooleanField('guidelines', initialValue: false)`, which wraps the use case in `DsGuidelines`), and add it as the fourth addon in `widgetbook/lib/widgetbook_app.dart`, where US4 moved the addon list out of `main.dart`. Depends on US4.
+- [X] T117 [US8] Run [quickstart.md](quickstart.md) V9 and V10, including the release check `flutter run --release -d macos --dart-define=DS_GUIDELINES=true` in `widgetbook/`. The release check ran on a web release build of the Widgetbook ([research R13](research.md#r13-developer-guidelines-overlay)).
 
 **Checkpoint**: QA engineers and design reviewers have their tools, and end users never see them.
 

@@ -49,7 +49,7 @@ tools: Read, Write, Edit, Grep, Glob, Bash
 | C2 | `static const DsComponentInfo info` with `status: experimental` and `since:` the next version, and the component is added to `DsComponentCatalog.all` | architecture test |
 | C3 | Reads tokens only from `context.ds*`, and only semantic color roles | lint rules (0 reports) |
 | C4 | No brand or token constructor parameters | architecture test (it scans constructor parameter types) |
-| C5 | `String? qaIdentifier`, applied through `DsQaSemantics` on the component's own semantics node | `qa`-tagged test |
+| C5 | `String? qaIdentifier`, applied through `DsQaSemantics` on the component's own semantics node: the default constructor, `.merged`, or `.group`, or `DsQaSemantics.identifierOf` on the component's own `Semantics` ([research R12](../research.md#r12-qa-identifiers)) | `qa`-tagged test |
 | C6 | Output wrapped in `DsGuidelinesFrame(level: info.level)` | guidelines test |
 | C7 | House-style documentation: role summary, "Use this…", "This is **not**…", "Built-in:", rules, "Usage from a micro app:", a `**Status**:` line, and constructor `Parameters:` lists | `dart doc --dry-run`, `public_member_api_docs`, architecture test (status line) |
 | C8 | Behavior tests in Gherkin (`// Feature:`, `group('Given …')`, `test('When …, Then …')`) | review and agent self-check |

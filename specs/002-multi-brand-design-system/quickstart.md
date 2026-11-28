@@ -170,7 +170,7 @@ cd design-system && flutter test test/guidelines
 - The Widgetbook toggle (V5) shows the same result.
 - A build with `--dart-define=DS_GUIDELINES=true` turns the overlay on with no widget.
 - The release rule's unit test passes: with `releaseMode: true`, the overlay is off whatever the switch and the widget say.
-- **Release check**: `cd widgetbook && flutter run --release -d macos --dart-define=DS_GUIDELINES=true`, then turn on the Guidelines toggle. No component is outlined.
+- **Release check**: `cd widgetbook && flutter run --release -d macos --dart-define=DS_GUIDELINES=true`, then turn on the Guidelines toggle. No component is outlined. A web release build works the same way: `flutter build web --release --dart-define=DS_GUIDELINES=true`, serve `build/web`, and open a use case with `&guidelines={guidelines:true}` in the URL.
 
 ## V11 — Lifecycle and versioning (US9, FR-063–FR-068, SC-015)
 

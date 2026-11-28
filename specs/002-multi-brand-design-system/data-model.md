@@ -187,8 +187,8 @@ Initial catalog for 0.2.0. Every entry is `stable` and `since: 0.1.0` (FR-064):
 
 ### QA identifier and guidelines
 
-- **QA identifier**: `String? qaIdentifier` on every component. It is exposed only when `DsQaIdentifiers.enabled` is true, a `const` taken from `DS_QA_IDENTIFIERS` (FR-057, FR-058).
-- **`DsGuidelines`**: an `InheritedWidget` with `enabled`. `DsGuidelines.isEnabledOf(context)` returns `DsGuidelines.buildEnabled` (a `const` from `DS_GUIDELINES`) OR the nearest `enabled`. In release builds it always returns false, whatever the switch and the widget say (FR-061).
+- **QA identifier**: `String? qaIdentifier` on every component. It is exposed only when `DsQaIdentifiers.enabled` is true, a `const` taken from `DS_QA_IDENTIFIERS` (FR-057, FR-058). It sits on the component's own semantics node, next to its label. A component that forms no node of its own (a static `DsCard`, `DsEmptyState`, `DsPageScaffold`) gets an unlabelled group node that holds only the identifier, and its own nodes stay as they are (FR-059).
+- **`DsGuidelines`**: an `InheritedWidget` with `enabled`. `DsGuidelines.isEnabledOf(context)` returns `DsGuidelines.buildEnabled` (a `const` from `DS_GUIDELINES`) OR the nearest `enabled`. In release builds it always returns false, whatever the switch and the widget say (FR-061). With no `DsGuidelines` above and the switch off, components build exactly as without the overlay.
 - **Level colors**: pink for atoms, blue for molecules, orange for organisms, and green for templates. These are fixed debug colors that don't follow the brand.
 
 ### Golden image
