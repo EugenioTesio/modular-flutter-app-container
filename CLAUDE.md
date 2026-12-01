@@ -63,3 +63,14 @@ The role noun is, for example, "Contract that…", "Value that…", "Exception r
 ### Tests
 
 - Describe every test in Gherkin notation: a `// Feature:` header, `group('Given …')`, `test('When …, Then …')`, and `// Given` / `// When` / `// Then` sections in the body.
+
+## Claude Code hooks and agents from submodules
+
+Claude Code loads hooks and agents only from the `.claude/` folder of the folder a session starts in. Two hooks in `.claude/settings.json` make a session started here use the submodules' own hooks and agents:
+
+- **Hooks** (`.claude/hooks/submodule-hooks.sh`, `PostToolUse` on Edit, Write, and MultiEdit): when a file in a submodule changes, it runs that submodule's `PostToolUse` command hooks from `<submodule>/.claude/settings.json`, with the same input, from the submodule's folder. It passes their reminders on with a note that their paths are relative to `<submodule>/`. A hook that exits 2 still blocks. Hooks with an `if` condition, and prompt, agent, http, and mcp_tool hooks, are skipped. Only `settings.json` is read, not `settings.local.json`.
+- **Agents** (`.claude/hooks/link-submodule-agents.sh`, `SessionStart`): it links each `<submodule>/.claude/agents/*.md` into `.claude/agents/` with a relative symlink, and removes the link when the agent is removed. The links are committed. Agents load before this hook runs, so an agent a submodule just added becomes available from the next session. The script never replaces a container agent, and when two submodules use the same agent name, the first one listed in `.gitmodules` wins.
+- When a forwarded reminder names an agent, tell the agent in its prompt to work in `<submodule>/`.
+- Edits made through Bash don't trigger hooks, so edit submodule files with Edit or Write.
+- Both scripts need `jq` and `perl`, which macOS includes.
+- Submodule hooks run without Claude Code's own review of a new project's settings, so read a submodule's `.claude/settings.json` changes when you bump it.
