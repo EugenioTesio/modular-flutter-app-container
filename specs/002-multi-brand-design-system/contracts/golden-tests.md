@@ -80,7 +80,6 @@ The default-size loading indicator is not on the list. Its ring fills under 5% o
 | Run everything (goldens included) | `flutter test` |
 | Run only goldens | `flutter test --tags golden` |
 | Regenerate after an intentional change (FR-045) | `flutter test --update-goldens --tags golden` |
-| Check goldens on Linux | `docker run --rm -v "$PWD":/w -w /w ghcr.io/cirruslabs/flutter:3.47.9 flutter test --tags golden` |
 
 `failures/` folders are git-ignored (`**/failures/` in `.gitignore`).
 

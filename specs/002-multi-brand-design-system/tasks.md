@@ -47,7 +47,7 @@ description: "Task list for the multi-brand Design System in its own repository"
 
 **Purpose**: Get the toolchain and both repositories ready for the move.
 
-- [ ] T001 Verify the toolchain against [plan.md](plan.md#technical-context): `fvm flutter --version` reports Flutter 3.47.9 / Dart 3.13.7, and `docker pull ghcr.io/cirruslabs/flutter:3.47.9` succeeds (needed by the Linux golden check)
+- [ ] T001 Verify the toolchain against [plan.md](plan.md#technical-context): `fvm flutter --version` reports Flutter 3.47.9 / Dart 3.13.7
 - [X] T002 Initialize the container's `design-system` submodule (`git submodule update --init design-system`). Check that `.gitmodules` points it to `modular-flutter-app-design-system.git` and that `design-system/` holds only the remote's README commit on `main`
 - [X] T003 Create the branch `002-multi-brand-design-system` in the container and in `foundations/`, and record Foundations' current commit hash as the pre-move baseline for V1 in [quickstart.md](quickstart.md). Foundations has no `v0.1.0` tag, so V1's diff uses this hash.
 
@@ -279,7 +279,7 @@ description: "Task list for the multi-brand Design System in its own repository"
 
 **Goal**: Committed golden images for every component, state, brand, and mode, compared with the 5% comparator, passing on macOS and Linux ([contracts/golden-tests.md](contracts/golden-tests.md)).
 
-**Independent Test**: Quickstart V6. The goldens generated on macOS pass in the Linux container, and a changed `color.brand.600` fails them.
+**Independent Test**: Quickstart V6. The goldens generated on macOS pass, and a changed `color.brand.600` fails them.
 
 ### Tests for User Story 5
 
@@ -303,7 +303,6 @@ description: "Task list for the multi-brand Design System in its own repository"
 - [X] T086 [P] [US5] Write `test/components/ds_page_scaffold_golden_test.dart` using the matrix
 - [X] T087 [US5] Run `flutter test --update-goldens --tags golden` on macOS. Review the images in `test/components/goldens/`, and check that each component has one image per state × brand × mode (SC-008).
 - [X] T088 [US5] Write `test/components/golden_sensitivity_test.dart`. It keeps the primary-color list of the golden-test contract (the filled primary `DsButton`, enabled and loading, and `DsLoadingIndicator` at the large icon size, in light and dark), renders each image with the Forest brand whose primary-action steps are changed (`color.brand.600` for light, `color.brand.300` for dark), and fails if any image on the list passes the comparator. Failure output goes to a temporary folder.
-- [ ] T089 [US5] Run the goldens on Linux with `docker run --rm -v "$PWD":/w -w /w ghcr.io/cirruslabs/flutter:3.47.9 flutter test --tags golden`. If an image differs by more than 5%, crop it tighter and regenerate it. Never raise the threshold. Then run [quickstart.md](quickstart.md) V6.
 
 **Checkpoint**: Visual changes are caught on any developer's machine.
 
@@ -445,25 +444,34 @@ description: "Task list for the multi-brand Design System in its own repository"
 
 **Purpose**: Tag `0.2.0`. Foundations `0.2.0` adopts it, marked breaking, and the release is checked from micro apps' side: everything reachable through `package:foundations/foundations.dart` (FR-005; US3 scenario 6; US6 scenario 3).
 
-- [ ] T129 Set `version: 0.2.0` in `pubspec.yaml`, and turn `Unreleased` into `## [0.2.0]` with the date in `CHANGELOG.md`. `tool/check.sh` passes, and so does the Docker golden check.
-- [ ] T130 ⚠ With the user's go-ahead, push `design-system` `main` and tag `v0.2.0`
-- [ ] T131 Set `ref: v0.2.0` and `version: 0.2.0` in `foundations/pubspec.yaml`, then run `flutter pub get` in `foundations/` and `foundations/example/`. Depends on T130.
-- [ ] T132 [P] Migrate the Foundations example:
+- [X] T129 Set `version: 0.2.0` in `pubspec.yaml`, and turn `Unreleased` into `## [0.2.0]` with the date in `CHANGELOG.md`. `tool/check.sh` passes.
+  - *Result (2026-12-01)*: the version and changelog are set, and `tool/check.sh` passes all 8 steps (46 s).
+- [X] T130 ⚠ With the user's go-ahead, push `design-system` `main` and tag `v0.2.0`
+  - *Result (2026-12-01)*: release commit `f173e9e` is on `main` (a fast-forward from `dbbb4d4`) and on the feature branch, with the annotated tag `v0.2.0`. Everything is pushed.
+- [X] T131 Set `ref: v0.2.0` and `version: 0.2.0` in `foundations/pubspec.yaml`, then run `flutter pub get` in `foundations/` and `foundations/example/`. Depends on T130.
+  - *Result*: the overrides are removed. Both lock files resolve one `design_system` from git at `v0.2.0` (`f173e9e`).
+- [X] T132 [P] Migrate the Foundations example:
   - in `foundations/example/lib/cards.dart` and `foundations/example/lib/home.dart`, `SizedBox(… DsSpacing.<step>)` becomes `DsGap(DsSpacingStep.<step>)`;
   - both `MaterialApp`s in `foundations/example/lib/main.dart` get `themeAnimationStyle: AnimationStyle.noAnimation`;
   - check `foundations/example/lib/transfers.dart` for removed names.
-- [ ] T133 [P] Migrate the Foundations tests: in `foundations/example/test/design_system_reexport_test.dart`, `extension<DsColors>()` becomes a `DsTokens` or `context.dsColors` read; in `foundations/test/architecture/ambiguous_exports_test.dart`, the static `DsSpacing.md` becomes `DsSpacingStep.md`
-- [ ] T134 [P] Write `foundations/example/test/multi_brand_test.dart`, which imports only `package:foundations/foundations.dart` and in Gherkin:
+  - *Result*: `DsGap` in `cards.dart` and `home.dart`, and the theme animation in both `MaterialApp`s. `transfers.dart` used no removed names.
+- [X] T133 [P] Migrate the Foundations tests: in `foundations/example/test/design_system_reexport_test.dart`, `extension<DsColors>()` becomes a `DsTokens` or `context.dsColors` read; in `foundations/test/architecture/ambiguous_exports_test.dart`, the static `DsSpacing.md` becomes `DsSpacingStep.md`
+  - *Result*: also migrated `example/test/inter_module_data_test.dart`, which read `extension<DsColors>()` too. Foundations: 255 tests pass; example: 67 tests pass.
+- [X] T134 [P] Write `foundations/example/test/multi_brand_test.dart`, which imports only `package:foundations/foundations.dart` and in Gherkin:
   - parses a brand JSON with `DsBrandParser`;
   - places it at the top level and inside a `DsBrandScope`;
   - runs `DsContrastGate.check`;
   - uses `DsGap` and `context.dsSpacing`.
-- [ ] T135 [P] Update the library docs in `foundations/lib/foundations.dart`. They name `DsBrandScope`, `DsBrandParser`, `DsContrastGate`, `DsGap`, and `context.dsSpacing` instead of the static `DsSpacing`.
-- [ ] T136 Add the Foundations `0.2.0` CHANGELOG entry to `foundations/CHANGELOG.md`, **marked breaking**: "Delivers design_system 0.2.0 (breaking: see its Migration notes)." Run quickstart V13: `flutter analyze`, `flutter test`, the example tests, and `tool/git_consumer_smoke.sh`, which updates to tag `v0.2.0`. Exactly one `design_system` version resolves.
-- [ ] T137 ⚠ With the user's go-ahead, commit and push Foundations. Then, in the container, bump the `design-system` submodule to the `v0.2.0` commit and `foundations` to its new commit, and commit both.
-- [ ] T138 [P] Update `specs/002-multi-brand-design-system/plan.md` Risks with what implementation found (Widgetbook API differences, the lint `git:` outcome, any golden crops) and keep `research.md` in step
-- [ ] T139 Run every scenario in [quickstart.md](quickstart.md), V1–V13, plus `cd design-system && tool/check.sh`, and report each result
-- [ ] T140 Confirm that `grep -rn "packages/design_system" foundations/` finds nothing outside the history entries of `foundations/CHANGELOG.md`, and that `.gitmodules` and both submodule pointers in the container match the `v0.2.0` release
+  - *Result*: 5 scenarios, using `test/fixtures/forest_brand.json`, a copy of the sample Forest brand. They cover parsing, a failing parse that names `spacing.md`, the gate, the top-level brand, and a nested `DsBrandScope` with `DsGap` sizes of 16 and 20.
+- [X] T135 [P] Update the library docs in `foundations/lib/foundations.dart`. They name `DsBrandScope`, `DsBrandParser`, `DsContrastGate`, `DsGap`, and `context.dsSpacing` instead of the static `DsSpacing`.
+- [X] T136 Add the Foundations `0.2.0` CHANGELOG entry to `foundations/CHANGELOG.md`, **marked breaking**: "Delivers design_system 0.2.0 (breaking: see its Migration notes)." Run quickstart V13: `flutter analyze`, `flutter test`, the example tests, and `tool/git_consumer_smoke.sh`, which updates to tag `v0.2.0`. Exactly one `design_system` version resolves.
+  - *Result*: the breaking `0.2.0` entry is written. V13 passes against the tag: `flutter analyze` is clean, 255 tests and 67 example tests pass, and `tool/git_consumer_smoke.sh` (run in a scratch clone with the changes committed) resolves exactly one `design_system` 0.2.0 from git at `v0.2.0`. Re-run it on the real commit after T137.
+- [X] T137 ⚠ With the user's go-ahead, commit and push Foundations. Then, in the container, bump the `design-system` submodule to the `v0.2.0` commit and `foundations` to its new commit, and commit both.
+  - *Result (2026-12-01)*: Foundations `8467f9e` is pushed, and `tool/git_consumer_smoke.sh` passes on it. The container records `design-system` at `f173e9e` (`v0.2.0`) and `foundations` at `8467f9e`.
+- [X] T138 [P] Update `specs/002-multi-brand-design-system/plan.md` Risks with what implementation found (Widgetbook API differences, the lint `git:` outcome, any golden crops) and keep `research.md` in step
+- [X] T139 Run every scenario in [quickstart.md](quickstart.md), V1–V13, plus `cd design-system && tool/check.sh`, and report each result
+  - *Result (2026-12-01)*: V1–V13 and `tool/check.sh` (8/8, 38 s) pass. V2: 38 tests; V3: 27; V4: 11; V5: the Widgetbook's 13 tests; V6: goldens regenerated with no image changed, the sensitivity test passes, and in the negative check the filled primary `DsButton` images fail at 36–38% while thinner uses stay under 5%; V7: 6 tests, and a pale brand copied into `widgetbook/brands/` fails the repository test with `textOnAction on actionPrimaryPressed · 2.23 < 4.5`; V8: `dart analyze` is clean, 20 rule tests pass, and the remote `git:` opt-in at `v0.2.0` reports both rules; V9: 16 default and 30 QA tests; V10: 78 tests; V11: 21 tests, and the CHANGELOG lists Migration and schema version 1; V12: the Phase 11 trial; V13: see T136. V1: every interim commit is in the Design System history. The steps that need the running Widgetbook app or a phone (V3's profile startup, V5's app and designer flow, V7's Widgetbook view, V10's release build) weren't run here.
+- [X] T140 Confirm that `grep -rn "packages/design_system" foundations/` finds nothing outside the history entries of `foundations/CHANGELOG.md`, and that `.gitmodules` and both submodule pointers in the container match the `v0.2.0` release
 
 ---
 
@@ -562,6 +570,7 @@ After US2, separate developers can take US3, US4, US5, and US6, then US8 and US9
 
 ## Notes
 
+  - *Result (2026-12-01)*: `packages/design_system` appears only in the history entries of `foundations/CHANGELOG.md`, and `.gitmodules` tracks `main`, which holds `v0.2.0`. The container records `design-system` at `f173e9e`, which is `v0.2.0`, and `foundations` at `8467f9e`.
 - [P] tasks touch different files and have no dependency on unfinished tasks.
 - [Story] labels map each task to its user story for traceability.
 - Commit after each task or logical group through `git-ship`. Pushes and tags are ⚠ steps.

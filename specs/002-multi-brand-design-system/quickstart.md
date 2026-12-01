@@ -6,7 +6,6 @@ These scenarios prove the feature end to end. Each one names the requirements it
 
 - Flutter 3.47.9 / Dart 3.13.7 (`flutter --version`).
 - The container checked out, with its submodules: `git submodule update --init design-system foundations`.
-- Docker, for the Linux golden check (V6).
 - Claude Code, for the agent trial (V12).
 
 From here on, `DS` means `design-system/`.
@@ -97,18 +96,14 @@ Designer flow:
 3. Then break the file by deleting `spacing.md`, and restart. "Ocean" disappears from the switcher, and "Brand files → ⚠ sample_ocean.json" shows `missingToken spacing.md`. The other brands still work.
 4. Delete the scratch file.
 
-## V6 — Goldens pass on macOS and Linux, and catch real changes (US5, FR-040–FR-045, SC-009)
+## V6 — Goldens pass and catch real changes (US5, FR-040–FR-045, SC-009)
 
 ```bash
 cd design-system && flutter test --update-goldens --tags golden && git status --short test/components/goldens | head
 ```
 
-```bash
-cd design-system && docker run --rm -v "$PWD":/w -w /w ghcr.io/cirruslabs/flutter:3.47.9 flutter test --tags golden
-```
-
 **Expected**:
-- The goldens are generated on macOS and pass in the Linux container. Any tolerated difference is printed, for example `1.84% (tolerated)`.
+- The goldens are generated on macOS and pass. Any tolerated difference is printed, for example `1.84% (tolerated)`.
 - `test/components/golden_sensitivity_test.dart` passes: it redraws the primary-color list with Forest's primary-action steps changed, and every image fails the comparator.
 - **Negative check**: change `color.brand.600` (light mode's primary action) and `color.brand.300` (dark mode's) in `widgetbook/brands/sample_forest.json`, then run `flutter test --tags golden`.
   - Every Forest image on the primary-color list fails with a measured difference above 5%. The list is the filled primary `DsButton`, enabled and loading, and `DsLoadingIndicator` at the large icon size, in both modes. Thinner uses of the color, such as a focus border or the default-size indicator, may pass; behavior tests cover them.

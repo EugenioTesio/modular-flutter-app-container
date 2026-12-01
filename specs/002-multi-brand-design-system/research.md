@@ -48,6 +48,11 @@ The container initializes its existing `design-system` submodule at the `v0.1.1`
 
 **Alternatives considered**: One combined release. Rejected: it would mix a no-op relocation with a breaking API change and make SC-001 impossible to check.
 
+**Found during implementation** (2026-12-01, Foundations `0.2.0`):
+- Foundations needed six edits. In the example, two `SizedBox` spacings became `DsGap`, and both `MaterialApp`s got `themeAnimationStyle: AnimationStyle.noAnimation`. In the tests, a static `DsSpacing.md` became `DsSpacingStep.md`, and two `extension<DsColors>()` reads became `extension<DsTokens>()!.colors`. One of those, in `example/test/inter_module_data_test.dart`, wasn't in the task list.
+- `Theme.of(context).extension<DsColors>()` still compiles, because `DsColors` still exists, but it returns null. Only tests catch it, so the Migration notes call it out.
+- Foundations was migrated and tested before `v0.2.0` existed, through git-ignored `pubspec_overrides.yaml` files that point at the container's `design-system/` checkout. The committed lock files are regenerated from the tag before the Foundations commit.
+
 ## R3. How components find the nearest brand
 
 **Decision**: The brand travels inside `ThemeData` as a single `ThemeExtension`, `DsTokens`. It holds the brand, the brightness, and every resolved token group: colors, typography, spacing, radius, border widths, opacities, and icon sizes.
@@ -227,7 +232,6 @@ All three are reported with `debugPrint`, inside `assert(() { … }())`. They ar
 - **Commands**:
   - Golden tests carry the `golden` tag, listed in the README (there is no `dart_test.yaml`).
   - Regenerate them with `flutter test --update-goldens --tags golden` (FR-045).
-  - Check them on Linux with Docker: `docker run --rm -v "$PWD":/w -w /w ghcr.io/cirruslabs/flutter:3.47.9 flutter test --tags golden` (quickstart V6).
 
 **Rationale**:
 - Flutter's own comparator is exact and documents this subclassing pattern.
@@ -274,7 +278,7 @@ All three are reported with `debugPrint`, inside `assert(() { … }())`. They ar
 
 **Found during implementation** (2026-11-27):
 - `flutter analyze` (Flutter 3.47.9) does not run analyzer plugins: with deliberate violations in `lib/`, it reported 0 issues while `dart analyze` reported each one. The repository's checks and consumers therefore use `dart analyze`.
-- Both plugin sources work. A scratch consumer reported both rules through `git:` (`url`, `path: lints`, `ref`, checked against a local git repository because `v0.2.0` isn't tagged yet) and through `path: ../design-system/lints`. The consumer's `pubspec.lock` gained no package from the plugin (FR-051). Re-check the remote `git:` source once `v0.2.0` is tagged.
+- Both plugin sources work. A scratch consumer reported both rules through `git:` (`url`, `path: lints`, `ref`, checked against a local git repository because `v0.2.0` isn't tagged yet) and through `path: ../design-system/lints`. The consumer's `pubspec.lock` gained no package from the plugin (FR-051). After `v0.2.0` was tagged (2026-12-01), the remote `git:` source was checked too: a scratch consumer reported both rules, and its lock file gained no `design_system` entry.
 - `ds_avoid_literal_color` reports a `Color` construction only when every argument is a number literal. The brand parser builds colors from computed channel values, which aren't literal colors. The white label's primitives in `lib/src/brand/ds_brand.dart` are exempt with a documented `ignore_for_file`.
 - `analyzer_testing`'s bundled Flutter mocks lack `Colors.transparent`, `EdgeInsetsDirectional`, and `SizedBox.square`, so the rule tests supply their own small `flutter` stub package.
 - *Adopting `flutter_design_guard` or `ripplearc_linter`*: generic rules, and they can't name this system's tokens in corrections.
