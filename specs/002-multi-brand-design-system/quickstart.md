@@ -192,7 +192,7 @@ cd design-system && grep -n "## \[0.2.0\]\|### Migration\|Brand-schema versions"
 ## V12 — Component agent trial (US7, FR-052–FR-056, SC-014)
 
 1. In `design-system/` with Claude Code, ask: "Use ds-component-builder to create `DsBadge`, an atom showing a short label in info, success, warning, or error tones."
-2. Time the run.
+2. Time the run. Keep the machine awake while it runs: macOS sleep pauses the agent and its commands, and the clock keeps going. `pmset -g log` shows any sleep in the window.
 
 **Expected**:
 - The agent produces C1–C13 from [component-agent.md](contracts/component-agent.md), runs `tool/check.sh`, and reports the checklist with every item passing, in under 1 hour.

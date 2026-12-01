@@ -89,7 +89,7 @@ description: "Task list for the multi-brand Design System in its own repository"
 
 **⚠️ CRITICAL**: No US2–US9 work can begin until this phase is complete. Run it after US1, in `design-system/`.
 
-- [X] T018 [P] Create `dart_test.yaml` declaring the tags `golden` and `qa`, and add an `## [Unreleased]` section to `CHANGELOG.md`
+- [X] T018 [P] Create `dart_test.yaml` declaring the tags `golden` and `qa`, and add an `## [Unreleased]` section to `CHANGELOG.md` (the file was removed later: the tags are listed under "Test tags" in the README)
 - [X] T019 [P] Exclude `widgetbook/**` and `lints/**` in `analysis_options.yaml`, and keep `public_member_api_docs`, `comment_references`, and the strict modes on
 - [X] T020 Restructure the package, following the plan's Structure Decision:
   - delete `example/`, which the Widgetbook replaces (FR-034);
@@ -419,17 +419,23 @@ description: "Task list for the multi-brand Design System in its own repository"
 
 ### Implementation for User Story 7
 
-- [ ] T123 [P] [US7] Write `doc/component-checklist.md` with items C1–C13 and their "Checked by" column, from the agent contract
-- [ ] T124 [P] [US7] Write `tool/check.sh` (executable, `set -euo pipefail`). It runs the contract's 8 steps in order, stops at the first failure, and prints the step that failed.
-- [ ] T125 [US7] Complete `CLAUDE.md` with the Design System rules from the agent contract: tokens, exceptions, lifecycle, changelog, "before finishing, run `tool/check.sh`", and delegation to `ds-component-builder`
-- [ ] T126 [US7] Write `.claude/agents/ds-component-builder.md`, with the contract's frontmatter (name, description, and the tools Read, Write, Edit, Grep, Glob, and Bash), its five-step workflow, its refusal table, and its review mode (FR-052 to FR-056)
-- [ ] T127 [US7] Run `tool/check.sh`, and confirm that all 8 steps pass on the current repository
-- [ ] T128 [US7] Run the agent trial of quickstart V12 on a scratch branch:
+- [X] T123 [P] [US7] Write `doc/component-checklist.md` with items C1–C13 and their "Checked by" column, from the agent contract
+- [X] T124 [P] [US7] Write `tool/check.sh` (executable, `set -euo pipefail`). It runs the contract's 8 steps in order, stops at the first failure, and prints the step that failed.
+- [X] T125 [US7] Complete `CLAUDE.md` with the Design System rules from the agent contract: tokens, exceptions, lifecycle, changelog, "before finishing, run `tool/check.sh`", and delegation to `ds-component-builder`
+- [X] T126 [US7] Write `.claude/agents/ds-component-builder.md`, with the contract's frontmatter (name, description, and the tools Read, Write, Edit, Grep, Glob, and Bash), its five-step workflow, its refusal table, and its review mode (FR-052 to FR-056)
+- [X] T127 [US7] Run `tool/check.sh`, and confirm that all 8 steps pass on the current repository. All 8 passed in 36 s. To make every "Checked by" entry a real check, the catalog test was generalized, and `component_coverage_test.dart` and `widget_composition_test.dart` were added ([research R16](research.md#r16-component-agent-and-repository-conventions)).
+- [X] T128 [US7] Run the agent trial of quickstart V12 on a scratch branch:
   - build `DsBadge`, timing the run (SC-014);
   - ask for a `brand` parameter, and confirm that the agent declines;
   - ask for a review of `DsCard`.
 
   Improve `.claude/agents/ds-component-builder.md` or `doc/component-checklist.md` if the trial shows gaps, report the results to the user, and delete the scratch branch unless the team wants `DsBadge`.
+
+  Result ([research R16](research.md#r16-component-agent-and-repository-conventions)):
+  - `DsBadge` passed C1–C13 and `tool/check.sh`, the agent declined the `brand` parameter, and the `DsCard` review found C11 gaps in existing Widgetbook code.
+  - The build took 121 minutes of wall-clock time, of which the machine slept 112; the work took about 10 minutes awake.
+  - C11 no longer asks for a `qaIdentifier` knob.
+  - The scratch branch `trial/ds-badge` is kept, in a worktree, until the user decides on `DsBadge`.
 
 **Checkpoint**: Every user story is complete in `design-system/`.
 

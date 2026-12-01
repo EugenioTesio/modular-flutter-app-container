@@ -129,7 +129,6 @@ design-system/
 ├── pubspec.yaml                 # name: design_system, version 0.2.0, publish_to: none, deps: flutter ONLY
 ├── analysis_options.yaml        # flutter_lints + strict modes + doc lints; plugins: design_system_lints (path: lints);
 │                                #   excludes widgetbook/** and lints/**
-├── dart_test.yaml               # tags: golden, qa
 ├── CHANGELOG.md                 # Keep a Changelog sections + Migration; supported brand-schema versions
 ├── README.md                    # what it is, how consumers get it (through Foundations), how to run the tools
 ├── CLAUDE.md                    # container conventions + Design System rules

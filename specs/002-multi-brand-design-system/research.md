@@ -225,7 +225,7 @@ All three are reported with `debugPrint`, inside `assert(() { … }())`. They ar
   - One image is made per component × state × brand (white label, Forest) × mode, by cropping to a `RepaintBoundary` around the component (FR-040, FR-043).
   - The path is `test/components/goldens/<component>/<state>__<brand>__<mode>.png`.
 - **Commands**:
-  - Golden tests carry the `golden` tag (in `dart_test.yaml`).
+  - Golden tests carry the `golden` tag, listed in the README (there is no `dart_test.yaml`).
   - Regenerate them with `flutter test --update-goldens --tags golden` (FR-045).
   - Check them on Linux with Docker: `docker run --rm -v "$PWD":/w -w /w ghcr.io/cirruslabs/flutter:3.47.9 flutter test --tags golden` (quickstart V6).
 
@@ -395,6 +395,31 @@ The agent's workflow:
 **Alternatives considered**:
 - *A skill instead of an agent*: the user asked for an agent. A skill could be added later.
 - *Duplicating the checklist inside the agent prompt*: it would drift from the human checklist.
+
+**Found during implementation**:
+- **Every "Checked by" entry needed a real check.**
+  - The catalog test listed exactly the eight carried-over components, all `stable` since `0.1.0`, so any new component would have failed it. It now checks those eight as a subset, and it also requires components to be `final`, to sit in their level's folder, and, when dated after the released version, to be `experimental` and dated the next minor.
+  - Nothing checked that a new component was added to the shared case lists. Without that, the accessibility harness, the golden matrix, the guidelines test, and the QA tests would skip it silently. `test/architecture/component_coverage_test.dart` now covers this.
+- **The `flutter:widget-composition` skill isn't installed in this environment, and the agent's tool list has no Skill tool.** The agent reads the skill's `SKILL.md` when it exists. C13 is enforced by `test/architecture/widget_composition_test.dart`, a source scan of `lib/` and `widgetbook/lib/` that allows `@override` members such as `build` and `buildUseCase`.
+- **`tool/check.sh`**:
+  - `dart analyze` needs `--fatal-infos` to fail on lint infos.
+  - `dart doc --dry-run` exits 0 with warnings, so the script checks its summary line.
+  - The eight steps take about 40 seconds on this repository.
+- **The trial ran outside a session registered in the repository.** A project agent is registered only in Claude Code sessions started inside `design-system/`. The trial ran from the container, so a general-purpose subagent was given `.claude/agents/ds-component-builder.md` as its instructions, in a git worktree on a scratch branch.
+
+**Trial results (quickstart V12, 2026-11-28)**:
+- **Build.**
+  - The agent delivered `DsBadge` (an atom with `DsBadgeTone`: info, success, warning, and error) with all 13 checklist items passing. `tool/check.sh` passed all 8 steps, both in its own run and in a separate verification run.
+  - The 16 golden images (4 tones × 2 brands × 2 modes) show the right colors.
+  - It changed the shared lists only to add the badge's own entries, and it listed its design choices as open questions: a new tone enum, color-only tones, no separate spoken label, and wrapping labels.
+- **Time.**
+  - The run took 121 minutes of wall-clock time. The machine was asleep for 112 of them (`pmset -g log`), with a short DarkWake about every 16 minutes.
+  - Every gap of more than a minute between the agent's steps falls inside a sleep interval. The work itself took about 10 minutes of awake time, so SC-014 (under 1 hour) holds for the work, but no wall-clock run with the machine awake has been recorded yet. Quickstart V12 now says to keep the machine awake.
+- **Refusal.** When asked to add a `brand` parameter to `DsBadge`, the agent declined, pointed to `DsBrandScope`, and changed no files.
+- **Review.** The `DsCard` review reported C1–C13 with file and line evidence, and changed no files.
+  - C11 fails on existing code: the Widgetbook has no `padding` knob, and the "tappable without a label" state has no use case of its own (`widgetbook/lib/use_cases/molecule_use_cases.dart`).
+  - It also noted test gaps: no behavior test for that state or for the `padding` default, and a `47.9` literal in `ds_card_test.dart`.
+- **Checklist fix.** C11 asked for a `qaIdentifier` knob, which has no visible effect, because the Widgetbook is built without the QA switch. No existing component had one. C11 now leaves out `qaIdentifier`.
 
 ## R17. Startup cost of parsing
 

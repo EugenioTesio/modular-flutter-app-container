@@ -60,7 +60,7 @@ Future<void> testExecutable(FutureOr<void> Function() testMain) async {
   - The surface size is fixed per component, and `devicePixelRatio` is 2.0 (FR-044). The image is captured with `RenderRepaintBoundary.toImage(pixelRatio: 2.0)`, because `matchesGoldenFile(finder)` captures at a pixel ratio of 1.0.
   - Animations are settled before capture. Indeterminate progress indicators are captured at a fixed tick with `tester.pump(Duration(milliseconds: 500))`.
   - A brand that names only generic families, such as the white label, means "the platform font". The test engine draws family-less text as blocks, whatever fonts are loaded, so the matrix gives such styles the `Roboto` family: the platform font of the Android target that widget tests emulate.
-- **Tags**: golden tests carry the tag `golden`, which is declared in `dart_test.yaml`.
+- **Tags**: golden tests carry the tag `golden`, listed under "Test tags" in the package README (there is no `dart_test.yaml`).
 
 ### Primary-color list
 
