@@ -1,0 +1,1 @@
+../../design-system/.claude/agents/ds-component-builder.md
