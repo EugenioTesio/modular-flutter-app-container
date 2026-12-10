@@ -480,34 +480,34 @@ The user asked Core's code to read its shared services from `Injector.I` instead
 
 ### Tests for User Story 2 ⚠️
 
-- [ ] T099 [P] [US2] Extend `core/test/implementations/telemetry/core_default_telemetry_test.dart` (started in T187), against contracts/console-lines.md "Records by tag" (FR-021–FR-024, FR-096), through a full bootstrap, the defaults' streams, and `CoreTelemetryLog.sinkKey`:
+- [X] T099 [P] [US2] Extend `core/test/implementations/telemetry/core_default_telemetry_test.dart` (started in T187), against contracts/console-lines.md "Records by tag" (FR-021–FR-024, FR-096), through a full bootstrap, the defaults' streams, and `CoreTelemetryLog.sinkKey`:
   - one `analytics` record and one `events` item per event and screen view of a sample micro app, with every property (US2 scenarios 1, 2, and 9);
   - one `crash` record per handled error, with the type, the scrubbed message, the reason, the context, and up to 5 frames (US2 scenario 3);
   - `log` records at every level (US2 scenario 8);
   - one `flags` record per change of a `CoreFeatureFlags` the host passed, and `fell back to default` once per key (US2 scenario 5);
   - with the recording implementations passed, Core prints no `analytics`, `crash`, `log`, or `flags` record (US7 scenario 9);
   - with Core's defaults, nothing is handed anywhere (SC-005).
-- [ ] T100 [P] [US2] Write `core/test/implementations/api/network_records_test.dart` (FR-025, US2 scenarios 6 and 11):
+- [X] T100 [P] [US2] Write `core/test/implementations/api/network_records_test.dart` (FR-025, US2 scenarios 6 and 11):
   - each call prints a request record and an outcome record that share a call id;
   - credential headers and body fields are masked;
   - a body over 1,000 characters is shortened, with the number of characters left out;
   - the outcome shows the status or the exception type, and the duration;
   - no other line reaches the zone's `print` hook, so dio prints nothing.
-- [ ] T101 [P] [US2] Write `core/test/implementations/inter_module/inter_module_records_test.dart` (FR-026, US2 scenario 7). The request and answer records show the address, the endpoint type, the calling micro app, the parameters, the status and error code, the data or `widget returned`, and the duration.
-- [ ] T102 [P] [US2] Write `core/test/implementations/routing/navigation_records_test.dart` (FR-027, FR-085). Each navigator operation prints one `navigation` record with its path, body, and outcome, and go_router prints nothing.
-- [ ] T103 [P] [US2] Write `core/test/implementations/storage/storage_records_test.dart` (FR-027). Each operation prints one `storage` record with the store, the key, and the outcome, and a secure value never prints.
-- [ ] T104 [P] [US2] Write `core/test/implementations/permissions/permission_records_test.dart` (FR-027). Each status check, request, and service status prints one `permissions` record.
+- [X] T101 [P] [US2] Write `core/test/implementations/inter_module/inter_module_records_test.dart` (FR-026, US2 scenario 7). The request and answer records show the address, the endpoint type, the calling micro app, the parameters, the status and error code, the data or `widget returned`, and the duration.
+- [X] T102 [P] [US2] Write `core/test/implementations/routing/navigation_records_test.dart` (FR-027, FR-085). Each navigator operation prints one `navigation` record with its path, body, and outcome, and go_router prints nothing.
+- [X] T103 [P] [US2] Write `core/test/implementations/storage/storage_records_test.dart` (FR-027). Each operation prints one `storage` record with the store, the key, and the outcome, and a secure value never prints.
+- [X] T104 [P] [US2] Write `core/test/implementations/permissions/permission_records_test.dart` (FR-027). Each status check, request, and service status prints one `permissions` record.
 - [ ] T105 *(Superseded on 2026-12-09 by research R31: the console has no topics to silence, and a silent concern is the host's own implementation that does nothing, FR-014.)*
-- [ ] T106 [P] [US2] Write `core/test/console/production_release_test.dart` (FR-029). With the release flag set and the production environment, a sample host prints 0 records, and the zone's `print` hook drops a sample micro app's `print` and `debugPrint` lines. This is Core's side of SC-016.
+- [X] T106 [P] [US2] Write `core/test/console/production_release_test.dart` (FR-029). With the release flag set and the production environment, a sample host prints 0 records, and the zone's `print` hook drops a sample micro app's `print` and `debugPrint` lines. This is Core's side of SC-016.
 
 ### Implementation for User Story 2
 
-- [ ] T107 [P] [US2] Check that Core's defaults from T184 log the `analytics`, `crash`, `log`, and `flags` records and publish their streams as T099 expects through a full bootstrap, and fix what it finds in `core/lib/src/implementations/telemetry/`. Only the defaults log these records; a host's implementation logs nothing of Core's (FR-021–FR-024, FR-096, research R29 and R31). T099 must pass.
-- [ ] T108 [P] [US2] Add step P8 to `core/lib/src/implementations/api/core_api_request_sender.dart`: the request record before P5, and the outcome record after P6, masked through `CoreCredentialMasker` and shortened by `CoreConsole.describeBody` (FR-025). T100 must pass.
-- [ ] T109 [P] [US2] Add the `inter-module` records to `core/lib/src/implementations/inter_module/core_inter_module_facade.dart` (FR-026). T101 must pass.
-- [ ] T110 [P] [US2] Add the `navigation` records to `core/lib/src/implementations/routing/core_navigator.dart` (FR-027). T102 must pass.
-- [ ] T111 [P] [US2] Add the `storage` records to the scoped stores in `core/lib/src/implementations/storage/`, and the `permissions` records to `core/lib/src/implementations/permissions/core_platform_device_permissions.dart` (FR-027). T103 and T104 must pass.
-- [ ] T112 [US2] Make the guarded zone's `print` hook in `core/lib/src/bootstrap/core_guarded_zone.dart` drop every line in a release build of production, and pass lines through otherwise (FR-029, research R7). T106 must pass.
+- [X] T107 [P] [US2] Check that Core's defaults from T184 log the `analytics`, `crash`, `log`, and `flags` records and publish their streams as T099 expects through a full bootstrap, and fix what it finds in `core/lib/src/implementations/telemetry/`. Only the defaults log these records; a host's implementation logs nothing of Core's (FR-021–FR-024, FR-096, research R29 and R31). T099 must pass.
+- [X] T108 [P] [US2] Add step P8 to `core/lib/src/implementations/api/core_api_request_sender.dart`: the request record before P5, and the outcome record after P6, masked through `CoreCredentialMasker` and shortened by `CoreConsole.describeBody` (FR-025). T100 must pass.
+- [X] T109 [P] [US2] Add the `inter-module` records to `core/lib/src/implementations/inter_module/core_inter_module_facade.dart` (FR-026). T101 must pass.
+- [X] T110 [P] [US2] Add the `navigation` records to `core/lib/src/implementations/routing/core_navigator.dart` (FR-027). T102 must pass.
+- [X] T111 [P] [US2] Add the `storage` records to the scoped stores in `core/lib/src/implementations/storage/`, and the `permissions` records to `core/lib/src/implementations/permissions/core_platform_device_permissions.dart` (FR-027). T103 and T104 must pass. *(Done on 2026-12-10: the `permissions` records live in a per-micro-app wrapper, `core/lib/src/implementations/permissions/micro_app_device_permissions.dart`, so each record names its micro app and a host's replacement is logged too. Core's console is registered in `Injector.I` as a core service, and the facades, navigators, stores, and wrappers read it there.)*
+- [X] T112 [US2] Make the guarded zone's `print` hook in `core/lib/src/bootstrap/core_guarded_zone.dart` drop every line in a release build of production, and pass lines through otherwise (FR-029, research R7). T106 must pass.
 
 **Checkpoint**: A micro app's example shows every call it makes, once, without any vendor setup.
 
@@ -521,21 +521,21 @@ The user asked Core's code to read its shared services from `Injector.I` instead
 
 ### Tests for User Story 3 ⚠️
 
-- [ ] T113 [P] [US3] Write `core/test/implementations/inter_module/registry_closing_test.dart` (FR-037, SC-011, US3 scenario 2). Once `CoreBootstrap.run` has returned, `register` and `registerWidget` through any facade throw `CoreEndpointRegistrationClosedException(url, type)`, and the registries don't change.
-- [ ] T114 [P] [US3] Write `core/test/implementations/inter_module/provider_exception_test.dart` (FR-033, US3 scenario 3), with the recording crash reporter:
+- [X] T113 [P] [US3] Write `core/test/implementations/inter_module/registry_closing_test.dart` (FR-037, SC-011, US3 scenario 2). Once `CoreBootstrap.run` has returned, `register` and `registerWidget` through any facade throw `CoreEndpointRegistrationClosedException(url, type)`, and the registries don't change.
+- [X] T114 [P] [US3] Write `core/test/implementations/inter_module/provider_exception_test.dart` (FR-033, US3 scenario 3), with the recording crash reporter:
   - a throwing provider gives the caller 500 with no details;
   - the original error goes to the crash reporter of the micro app that owns the endpoint (the host's, for host endpoints and stubs), with reason `endpoint failed`, context `{url, type}`, and no parameter values or data.
 
   Cite data-model.md `CrashReport.reportingMicroApp`, `CrashReport.reason`, and `CrashReport.context`.
-- [ ] T115 [P] [US3] Write `core/test/implementations/inter_module/traces_test.dart` (FR-036, US3 scenario 4):
+- [X] T115 [P] [US3] Write `core/test/implementations/inter_module/traces_test.dart` (FR-036, US3 scenario 4):
   - a call to an endpoint with a `traceName` records the name, the duration, and the status, for 200, 400, 404, and 500;
   - the trace appears as `trace: <name>` in the call's record;
   - a call without one isn't traced;
   - no trace holds values.
 
   Cite data-model.md `Trace.traceName`, `Trace.duration`, and `Trace.status`.
-- [ ] T116 [P] [US3] Write `core/test/implementations/inter_module/payload_check_test.dart` (FR-039, US3 scenario 7). In debug builds, a provider's data outside the payload rule is reported as `CoreInvalidEndpointPayloadException(url)` through the owner's crash reporter, and the caller still gets the data, unchanged.
-- [ ] T117 [P] [US3] Write `core/test/implementations/inter_module/stubs_test.dart` (FR-030, FR-081, US3 scenarios 5 and 6):
+- [X] T116 [P] [US3] Write `core/test/implementations/inter_module/payload_check_test.dart` (FR-039, US3 scenario 7). In debug builds, a provider's data outside the payload rule is reported as `CoreInvalidEndpointPayloadException(url)` through the owner's crash reporter, and the caller still gets the data, unchanged.
+- [X] T117 [P] [US3] Write `core/test/implementations/inter_module/stubs_test.dart` (FR-030, FR-081, US3 scenarios 5 and 6):
   - fixed and computed stubs answer the caller;
   - a missing required parameter gives 400 `missing_required_parameters`, and the stub isn't called;
   - each call prints once, marked `(stub)`, with the parameters received and the answer returned;
@@ -546,15 +546,17 @@ The user asked Core's code to read its shared services from `Injector.I` instead
 
 ### Implementation for User Story 3
 
-- [ ] T118 [US3] Add `close()` to `core/lib/src/implementations/inter_module/core_inter_module_registry.dart`, and call it in step 9 of `core/lib/src/bootstrap/core_startup.dart`, right after `ModularAppContainer.bootstrap` returns (FR-037). T113 must pass.
-- [ ] T119 [US3] In `core/lib/src/implementations/inter_module/core_inter_module_facade.dart`, send a provider's exception to its owner's crash reporter, and add the debug payload check (FR-033, FR-039). Cite data-model.md `CrashReport.reportingMicroApp`, `CrashReport.reason`, and `CrashReport.context`. T114 and T116 must pass.
-- [ ] T120 [US3] Add traces to `core/lib/src/implementations/inter_module/core_inter_module_facade.dart`: a `Stopwatch` around the dispatch, and the trace in the call's record (FR-036). Cite data-model.md `Trace.traceName`, `Trace.duration`, and `Trace.status`. T115 must pass.
-- [ ] T121 [US3] Register `CoreConfiguration.stubs` as host endpoints before `ModularAppContainer.bootstrap`, in `core/lib/src/bootstrap/core_context_factory.dart` and `core/lib/src/bootstrap/core_startup.dart`.
+- [X] T118 [US3] Add `close()` to `core/lib/src/implementations/inter_module/core_inter_module_registry.dart`, and call it in step 9 of `core/lib/src/bootstrap/core_startup.dart`, right after `ModularAppContainer.bootstrap` returns (FR-037). T113 must pass.
+- [X] T119 [US3] In `core/lib/src/implementations/inter_module/core_inter_module_facade.dart`, send a provider's exception to its owner's crash reporter, and add the debug payload check (FR-033, FR-039). Cite data-model.md `CrashReport.reportingMicroApp`, `CrashReport.reason`, and `CrashReport.context`. T114 and T116 must pass.
+- [X] T120 [US3] Add traces to `core/lib/src/implementations/inter_module/core_inter_module_facade.dart`: a `Stopwatch` around the dispatch, and the trace in the call's record (FR-036). Cite data-model.md `Trace.traceName`, `Trace.duration`, and `Trace.status`. T115 must pass.
+- [X] T121 [US3] Register `CoreConfiguration.stubs` as host endpoints before `ModularAppContainer.bootstrap`, in `core/lib/src/bootstrap/core_context_factory.dart` and `core/lib/src/bootstrap/core_startup.dart`.
   - Mark their records `(stub)`.
   - Add the `stubInProduction` check to `core/lib/src/bootstrap/core_startup_checks.dart`.
   - Show stubs in the startup summary.
 
   This covers FR-030 and FR-081. T117 must pass.
+
+  *(Done on 2026-12-10: the stubs join the host's endpoints in `core_startup.dart`; the context factory needed no change. The registry takes each address's owner and the stub addresses from the configuration before `bootstrap`, so a call made during initialization already reports to the right owner.)*
 
 **Checkpoint**: Micro apps collaborate through Core's registries, and an example can stand in for missing micro apps with stubs.
 
@@ -568,13 +570,13 @@ The user asked Core's code to read its shared services from `Injector.I` instead
 
 ### Tests for User Story 4 ⚠️
 
-- [ ] T122 [P] [US4] Write `core/test/implementations/routing/sign_in_guard_test.dart`, covering rules G1–G5 in contracts/routing.md "Sign-in guard". It drives the session context from T079 directly, through a test `StreamController<SessionState>` (FR-044, FR-045, US4 scenarios 5 and 6):
+- [X] T122 [P] [US4] Write `core/test/implementations/routing/sign_in_guard_test.dart`, covering rules G1–G5 in contracts/routing.md "Sign-in guard". It drives the session context from T079 directly, through a test `StreamController<SessionState>` (FR-044, FR-045, US4 scenarios 5 and 6):
   - a signed-out user who opens a guarded route, by its own flag or an ancestor's, through navigation or a deep link, goes to `signInPath`, then to the requested location after sign-in, unless `returnToRequestedLocation` is false;
   - leaving sign-in completes the redirected push with `RouteCancelled`;
   - when the session ends on a guarded route, the user goes to sign-in, and lands on the initial location after the next sign-in, whoever signs in.
 
   It also ports the "Given a signed-out user" group of `foundations/test/routing/reference_router_test.dart` (FR-049).
-- [ ] T123 [P] [US4] Write `core/test/implementations/routing/deep_links_test.dart` (FR-041, FR-047, FR-048, SC-008, US4 scenarios 1 and 4):
+- [X] T123 [P] [US4] Write `core/test/implementations/routing/deep_links_test.dart` (FR-041, FR-047, FR-048, SC-008, US4 scenarios 1 and 4):
   - every route that the sample micro apps declare opens by path, and by a deep link URI given to the router as platform route information;
   - `/accounts/details/42?tab=movements` gives `accountId = "42"`, `tab = "movements"`, and an empty body;
   - an unknown deep link shows the host's `notFoundBuilder` screen;
@@ -582,8 +584,11 @@ The user asked Core's code to read its shared services from `Injector.I` instead
 
 ### Implementation for User Story 4
 
-- [ ] T124 [US4] Implement the guard in `core/lib/src/implementations/routing/sign_in_guard.dart`, starting from `foundations/example/lib/host/example_sign_in_guard.dart`: a top-level `redirect` to `configuration.signInPath`, with `refreshListenable` bound to the session context's changes, and the remembered location kept in memory (G1–G5). Wire it into `core/lib/src/implementations/routing/core_router_builder.dart`. T122 must pass.
-- [ ] T125 [US4] In `core/lib/src/implementations/routing/core_navigator.dart`, complete a push with `RouteCancelled` when a guard redirect closes it. In `core/lib/src/implementations/routing/core_router_builder.dart`, use the host's required `configuration.notFoundBuilder` (FR-047). T123 must pass.
+- [X] T124 [US4] Implement the guard in `core/lib/src/implementations/routing/sign_in_guard.dart`, starting from `foundations/example/lib/host/example_sign_in_guard.dart`: a top-level `redirect` to `configuration.signInPath`, with `refreshListenable` bound to the session context's changes, and the remembered location kept in memory (G1–G5). Wire it into `core/lib/src/implementations/routing/core_router_builder.dart`. T122 must pass.
+- [X] T125 [US4] In `core/lib/src/implementations/routing/core_navigator.dart`, complete a push with `RouteCancelled` when a guard redirect closes it. In `core/lib/src/implementations/routing/core_router_builder.dart`, use the host's required `configuration.notFoundBuilder` (FR-047). T123 must pass.
+
+  - Note (T124): the guard follows the session itself instead of through `refreshListenable`, because a go_router redirect sees only the screen that `go` opened and leaves pushed screens out of `fullPath`. On sign-out it checks every screen on the stack (`CoreRouterNavigation.screenPatterns`) and goes to `signInPath`; on sign-in from the sign-in screen it goes to the remembered location or `initialLocation`. The guard runs only when `signInPath` is given.
+  - Note (T125): `CoreRouterNavigation` follows the router delegate, so a pushed screen that a guard redirect or a deep link drops completes its opener with `RouteCancelled`. It is disposed before the router. `topRoutePattern` now gives the top screen's full pattern, not its last segment. The not-found screen was already wired in US1.
 
 **Checkpoint**: Micro apps navigate by path and by deep link, and routes that need sign-in are guarded.
 

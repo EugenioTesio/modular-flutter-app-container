@@ -45,9 +45,9 @@ continuation = 4SP text                    ; stack frames and long summaries
 | `flags` | received | `<key>: <old> -> <new>`, or `<key> fell back to default <value>`, printed once per flag | FR-024 |
 | `network` | sent / received | Request: `<METHOD> <path> query: {…} headers: {…} body: …`. Outcome: `<status or exception type> in <ms> ms body: …`. Warning: `interceptor <InterceptorType> failed, call stopped` ([api-client.md](api-client.md#api-interceptors)). | FR-025, FR-090 |
 | `inter-module` | sent / received | Request: `data\|widget <url> params: {…}`. Answer: `<status> <errorCode?> in <ms> ms data: {…}` or `widget returned`, plus `trace: <name>` when traced | FR-026, FR-036 |
-| `navigation` | sent | `<push\|go\|replace\|pop\|popUntil> <path> body: {…} -> <outcome>` | FR-027 |
+| `navigation` | sent | `<push\|go\|replace\|popUntil> <path> body: {…} -> <outcome>`, where the outcome is `ok`, `completed {…}`, `cancelled`, or `not found`. A push or a replace logs when its screen closes. `pop result: {…} -> closed` or `pop -> nothing to close`. | FR-027 |
 | `session` | received | `signed in as <userId>`, `switched to <userId>`, or `signed out`. The new crash user identifier is the same id. Core can't tell an expiry from a sign-out: both arrive as a signed-out state. Warnings: `no first state after 5 s, starting signed out`, `stream error <ErrorType>, keeping <state>`, and `stream ended, keeping <state>` ([session.md](session.md#rules)). | FR-027, FR-022, FR-054 |
-| `storage` | sent / received | `<general\|secure> <read\|write\|delete\|containsKey> <key> -> <outcome>`. A general value may print. A secure value never does. | FR-027 |
+| `storage` | sent / received | `<general\|secure> <read\|write\|delete\|containsKey> <key> -> <outcome>`, where the outcome is `ok`, the value read, `null`, `true` or `false`, or the exception type. Writes and deletes are sent; reads and checks are received. A general value may print. A secure value never does: it prints `***`. | FR-027 |
 | `permissions` | received | `<status\|request\|serviceStatus> <Permission(options)> -> <result>` | FR-027 |
 | `startup` | none | The startup summary ([bootstrap.md](bootstrap.md#startup-summary-fr-015)) | FR-015 |
 

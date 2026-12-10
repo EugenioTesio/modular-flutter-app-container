@@ -14,7 +14,7 @@ This contract covers FR-040–FR-049, FR-056, FR-084, and SC-008. Core turns Fou
 
 ## Sign-in guard (FR-044, FR-045, FR-084)
 
-A route needs sign-in when `container.requiresAuthentication(fullPath)` is true: its own flag, or an ancestor's. The guard runs on every navigation and every change of Core's session context (`refreshListenable`, [session.md](session.md)).
+A route needs sign-in when `container.requiresAuthentication(fullPath)` is true: its own flag, or an ancestor's. The guard runs on every navigation, as go_router's `redirect`, and on every change of Core's session context ([session.md](session.md)). It follows the session itself rather than through `refreshListenable`, because a redirect sees only the screen that `go` opened, not the screens pushed on top of it.
 
 | # | Situation | Guard result |
 |---|-----------|--------------|
