@@ -48,13 +48,61 @@ The role noun is, for example, "Contract that…", "Value that…", "Exception r
 **Always:**
 - Use `///`, never `@param`/`@return`/`@throws` tags.
 - Link identifiers with `[Name]`, using `/// @docImport '…';` above `library;` for symbols the file doesn't import. Use backticks only for literals, keywords, code, and names that don't exist yet.
-- State defaults, nullability, failures, and privacy rules (no credentials or personal data in logs, analytics, or crash reports).
+- State defaults, nullability, exceptions, and privacy rules (no credentials or personal data in logs, analytics, or crash reports).
 - Never put spec IDs (`FR-…`, `SC-…`) in public docs.
 - `public_member_api_docs` and `comment_references` enforce presence and links; `flutter analyze` and `dart doc --dry-run` must report 0 issues.
 
+### Where implementations live
+
+Foundations holds contracts and never implements them. Every implementation lives in Core.
+
+- **Core** implements every contract it gives micro apps: the 12 capabilities, `InterModuleCommunication`, and `InjectorAbstraction` (as `InjectorImpl`).
+- **Micro apps** implement only the contracts they offer: `MicroApp`, `DataEndpointProvider`, and `WidgetEndpointProvider`.
+- **The App Shell** passes its own vendor-backed implementations, such as `Analytics` over Firebase, through `CoreConfiguration`.
+- **Tests and examples** may hold fakes in `test/` and `example/`.
+
+`foundations/lib/` may hold only:
+- contracts, and their typedefs;
+- value types, and the sealed variants of a contract's vocabulary (`Ok`/`Err`, `BoolFeatureFlag`, `MicroAppRoute`);
+- `…Exception` types;
+- `ModularAppContainer`, which runs the contracts;
+- the `Injector` access point, which holds the injector a host initializes and implements nothing.
+
+`foundations/test/architecture/no_implementations_test.dart` fails when a concrete class in `foundations/lib/` implements, extends, or mixes in a contract.
+
+```dart
+// foundations/lib: the contract.
+abstract class InjectorAbstraction {
+  T? get<T extends Object>({String? instanceName /* … */});
+  // …
+}
+
+// foundations/lib: the access point. It holds what the host initialized and implements nothing.
+abstract final class Injector {
+  static InjectorAbstraction get I => …;
+  static InjectorInstance init(InjectorAbstraction injector) => …;
+}
+
+// core/lib: the implementation.
+final class InjectorImpl implements InjectorAbstraction { … }
+
+// core/lib, at startup: Core puts its implementation behind Injector.I.
+final instance = Injector.init(InjectorImpl(/* … */));
+// … at teardown:
+instance.dispose();
+
+// A micro app, which depends on Foundations only:
+final logger = Injector.I.get<AppLogger>(instanceName: AccountsMicroApp.microAppId)!;
+```
+
+```dart
+// Not allowed in foundations/lib: a concrete class that implements a contract.
+final class InMemoryKeyValueStore implements KeyValueStore { … } // belongs in core/lib/
+```
+
 ### Naming
 
-- Error and failure types are named `…Exception`, `implements Exception`, and live in `lib/src/exceptions/`, one file each. A sealed base keeps its variants in its own file. Contracts return them in an `Err` rather than throwing, except wiring mistakes such as `DuplicateEndpointException`.
+- Error types are named `…Exception`, `implements Exception`, and live in `lib/src/exceptions/`, one file each. A sealed base keeps its variants in its own file. Contracts return them in an `Err` rather than throwing, except wiring mistakes such as `DuplicateEndpointException`.
 - Use "type", not "kind", for classifications: `EndpointType`, `ApiExceptionType`.
 - Scope names to their feature: `AppInfoEnvironment`, `BoolFeatureFlag`, `DevicePermissionStatus`. Avoid generic names.
 - Don't write loose top-level helpers. Group them as static methods of a class, and don't invent a helper the SDK already provides (use `mapEquals`/`setEquals`).

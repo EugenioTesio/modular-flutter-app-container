@@ -1,0 +1,192 @@
+# Specification Quality Checklist: Core Module for the App Shell and the Micro App Examples
+
+**Purpose**: Validate specification completeness and quality before proceeding to planning
+**Created**: 2026-12-03
+**Feature**: [spec.md](../spec.md)
+
+## Content Quality
+
+- [x] No implementation details (languages, frameworks, APIs)
+- [x] Focused on user value and business needs
+- [x] Written for non-technical stakeholders
+- [x] All mandatory sections completed
+
+## Requirement Completeness
+
+- [x] No [NEEDS CLARIFICATION] markers remain
+- [x] Requirements are testable and unambiguous
+- [x] Success criteria are measurable
+- [x] Success criteria are technology-agnostic (no implementation details)
+- [x] All acceptance scenarios are defined
+- [x] Edge cases are identified
+- [x] Scope is clearly bounded
+- [x] Dependencies and assumptions identified
+
+## Feature Readiness
+
+- [x] All functional requirements have clear acceptance criteria
+- [x] User scenarios cover primary flows
+- [x] Feature meets measurable outcomes defined in Success Criteria
+- [x] No implementation details leak into specification
+
+## Notes
+
+- Validation pass 1 (2026-12-03): every item passes except the open markers. Two [NEEDS CLARIFICATION] markers wait for the user:
+  - FR-054: what Core delivers for sign-in and backend calls in this feature.
+  - FR-063: which vendors back analytics, crash reporting, and feature flags in the App Shell preset.
+- Fixes made during pass 1:
+  - SC-003 says "development toolchain", not a named SDK.
+  - SC-013 names the device class it is measured on.
+  - FR-010 no longer calls the not-found screen a route.
+  - FR-017 states what the startup exception screen shows in each build.
+  - FR-060 states the outcome rather than a coding technique.
+  - FR-071 has a default refresh interval.
+- Validation pass 2 (2026-12-03, after the user's answers): every item passes, and no markers remain. The answers are recorded under Clarifications.
+  - **Vendors: the Firebase suite.** FR-063 now names Firebase Analytics, Crashlytics, and Remote Config, with one Firebase project per environment. Also updated: the FR-011 table, FR-013, FR-065 (hangs only where Crashlytics detects them), FR-071 (Remote Config's change announcements), FR-077, User Story 7, and the Vendors assumption.
+  - **Backend and sign-in: real, plus opt-in stand-ins.** FR-054 now requires OAuth 2.0 / OpenID Connect sign-in with the native-app flow: authorization code with PKCE, in the system browser, with no password handling and no client secret.
+    - New: FR-078 (sign-out and revocation), FR-079 (since 2026-12-04: no mocked backend responses), FR-080 (demo session), and FR-081 (production refuses stand-ins and stub endpoints).
+    - User Story 5 gained scenarios 1 and 8–10, and there are three new edge cases.
+    - Also new: SC-018–SC-020, two Key Entities, and the Identity provider assumption.
+  - FR-004, FR-013, and SC-003 now separate Firebase setup, which an example never needs, from backend and identity provider accounts, which only the real backend needs.
+  - FR-078–FR-081 sit under "Backend calls and session". They are numbered after FR-077 so that existing references keep working, as spec 001 did.
+- Validation pass 3 (2026-12-04, after the user moved the login flow to an auth micro app): every item passes, and no markers remain.
+  - **The change.** A separate auth micro app owns the login flow and provides the JWT access and refresh tokens. The App Shell and the examples include it. Core spreads the session to the other micro apps.
+  - **Finding.** Foundations 0.4.0 prepares only the spreading side: a read-only session context, and an API client that attaches the token. Nothing lets a micro app hand tokens to Core. The new group "Session source (Foundations addition)" adds that contract in a non-breaking Foundations release:
+    - FR-082: what the contract must let the auth micro app do;
+    - FR-083: the host hands it to Core, outside the micro app context;
+    - FR-084: startup checks.
+  - **Rewritten.** FR-053 (refresh through the session source, proactive and on a 401, with no loops), FR-054 (exactly one session source), FR-055 (restore before micro apps initialize), FR-056, FR-058 (tokens reach only the session source), and FR-078 (Core tells the session source when the session expired). Also: FR-010, FR-013, FR-025 (password and token fields masked by name; sensitive paths never printed), FR-029, FR-044, FR-050, FR-075, FR-077, and FR-080.
+  - **Removed.** Core's own OAuth 2.0 / OpenID Connect sign-in. The 2026-12-03 clarification is marked as superseded.
+  - **Also updated.** User Story 5 (narrative and scenarios 1–12), User Story 2 scenario 10, User Story 4 scenario 5, five new edge cases, three Key Entities, SC-006, SC-020 (replaced), the new SC-021, and the Scope, Foundations version, Auth micro app, and Spreading the session assumptions.
+- Validation pass 4 (2026-12-04, after the user asked that libraries which print by themselves, such as an HTTP client, never repeat Core's console lines): every item passes, and no markers remain.
+  - **Checked against the libraries.**
+    - dio prints nothing until a `LogInterceptor` is added. That interceptor prints request headers by default (`requestHeader: true`), the authorization header included, with no masking.
+    - Firebase Crashlytics' `recordError` prints every recorded error in debug builds (`printDetails ??= kDebugMode`). `recordFlutterError` calls `FlutterError.presentError` itself.
+    - Flutter prints every framework error: the full report in debug builds, and the error text with up to 100 stack frames in profile and release builds.
+    - go_router logs only with `debugLogDiagnostics`, which is off by default.
+  - **New.** FR-085:
+    - each event prints once;
+    - the libraries' own printing stays off in every preset;
+    - stubs and stand-ins print in the same lines as the implementations they replace, marked as such;
+    - the framework's own report of a framework error is the only outside output kept, outside production release builds, and Core's crash line for it adds only the type, the micro app, the route, and the uncaught mark.
+  - **Changed.**
+    - FR-011: the App Shell preset prints crash lines in non-release builds, in place of the Crashlytics SDK's own printout.
+    - FR-022: framework errors; the user identifier now prints with its session change.
+    - FR-028: adds the stack frame count.
+    - FR-029: the framework's reports are off in production release builds.
+    - Also FR-020, FR-025, FR-027, FR-030, and FR-075.
+  - **Also updated.**
+    - User Story 1 scenario 2.
+    - User Story 2: narrative, Independent Test, scenario 4, and the new scenario 11.
+    - User Story 3: narrative and scenario 5.
+    - User Story 5: narrative and scenario 10.
+    - User Story 6 scenario 5.
+    - User Story 7: the new scenario 9.
+    - Two new edge cases, the Console Line and Stand-In entities, SC-004, SC-016, and the new Library output assumption.
+- Validation pass 5 (2026-12-04, after the user answered how token calls work): every item passes, and no markers remain.
+  - **The user's answer.**
+    - The refresh call goes through a fresh client, without the interceptors, headers, and logic of the client the rest of the app uses.
+    - A new sign-in replaces the access and refresh tokens, even while the old ones are still valid.
+  - **New.**
+    - FR-086, the fresh client:
+      - it sends no token and no headers of its own;
+      - it checks no expiry, starts no refresh on a 401, and retries nothing;
+      - it takes a full address or a path;
+      - it keeps the timeout, the exception types, and Core's masked console lines;
+      - only the session source gets it.
+    - SC-022, SC-023, and the Fresh Client entity.
+    - US5 scenarios 13 and 14.
+    - Two edge cases: sign-in while signed in, and a grant or sign-out during a refresh.
+  - **Changed.**
+    - FR-054:
+      - every grant replaces the tokens;
+      - the newest grant or sign-out wins over a refresh that is under way;
+      - Core hands the tokens back on sign-out.
+    - FR-082: a new grant while signed in, sign-out with the tokens back, and the fresh client.
+    - Also FR-025, FR-050, FR-053, FR-055, FR-058, FR-075, and FR-078.
+  - **Also updated.**
+    - The US5 narrative and Independent Test.
+    - The No refresh loops edge case.
+    - The Session Source, Session Grant, and Tokens entities.
+    - The Scope and Auth micro app assumptions.
+  - **Why the sign-in and sign-out calls use the fresh client too.** These are the problems with sending them through the shared client:
+    - A signed-in user's sign-in call can fail with a 401, which many backends return for a wrong password. That 401 would start a refresh and send the password again.
+    - When the session has expired, a rejected refresh ends the session, and the waiting sign-in call fails as well.
+- Validation pass 6 (2026-12-04, after the user confirmed separate clients and pointed out tools that add headers to every client): every item passes, and no markers remain.
+  - **The user's answers.**
+    - Sign-in and sign-out use separate clients too, not only refresh. The spec reads "separate clients" as one fresh client per token call, sharing nothing with the shared client or with each other.
+    - Some tools, such as Incognia, add a header to every client, the token calls' clients included.
+  - **New.**
+    - FR-087, API headers:
+      - the host registers a provider for each header, and Core asks it before each call, on the shared client and on every fresh client;
+      - a provider that fails or takes longer than 2 seconds is skipped for that call, with a warning that names the header;
+      - an API header replaces a micro app's or the session source's header of the same name, and can't be the authorization header;
+      - console lines mask its value.
+    - US5 scenario 15, SC-024, the API Header entity, and an edge case for a provider that fails or hangs.
+  - **Changed.**
+    - FR-086: one fresh client per call, carrying the host's headers.
+    - FR-007: the bootstrap now also lists the session source, which FR-083 has required since pass 3, and the host's headers.
+    - FR-016: an API header named like the authorization header is a wiring mistake.
+    - Also FR-025, FR-050, FR-053, FR-075, FR-078, FR-082, and SC-022.
+  - **Also updated.** The US5 narrative and scenario 13, two edge cases, the Core Configuration, Session Source, and Fresh Client entities, and the Auth micro app assumption.
+- **Audience**: Core's users are developers, so the spec is necessarily technical, as in specs 001 and 002. It describes contracts and outcomes, not code. Names such as `RouteCancelled`, `undeclaredKey`, and `endpoint_not_registered` belong to Foundations' published contracts. They are domain vocabulary, not design choices made here. The spec names none of Core's own classes or code structure; those are left to `/speckit-plan`.
+- **Named technologies are user decisions or prior decisions, not new design choices**:
+  - Firebase Analytics, Crashlytics, and Remote Config were chosen by the user in Clarifications (FR-063). The success criteria say "Firebase" only where an example must need none of it (SC-003).
+  - JWT access and refresh tokens come from the user's description of the auth micro app (Clarifications, 2026-12-04). Since 2026-12-06 they are the auth micro app's alone, and Core knows nothing about them.
+  - `core_kit` and its `.withAuth()` extension were named by the user on 2026-12-06 (Clarifications).
+  - `switchable_state` is the user-mandated state-management contract (FR-073 and SC-014).
+  - go_router is the router that Foundations' route contract and the Core handoff already assume (Assumptions only).
+  - iOS and Android are the target platforms (Assumptions only).
+- **Testability**: every FR is checked by at least one acceptance scenario or success criterion:
+  - FR-001–FR-006: SC-003, SC-005, SC-009, and the "two hosts in one process" edge case.
+  - FR-007–FR-019: US1, SC-001, SC-002, and SC-010.
+  - FR-020–FR-030 and FR-085: US2 (scenarios 4 and 11 check single printing), US3 scenario 5, US5 scenario 10, US6 scenario 5, US7 scenario 9, SC-004, SC-005, SC-006, and SC-016.
+  - FR-031–FR-039: US3, SC-007, and SC-011.
+  - FR-040–FR-049: US4 and SC-008.
+  - FR-050–FR-058, FR-078–FR-084, and FR-087 (FR-053, FR-080, and FR-086 are withdrawn): US5 (scenarios 3, 4, 8, and 9 check the session stream; scenario 11 the sign-in path; scenario 14 API headers), SC-006, and SC-018–SC-025.
+  - FR-059–FR-062: US6 and SC-011.
+  - FR-063–FR-072: US7 and SC-012 (SC-017 removed on 2026-12-09, with FR-069).
+  - FR-073: SC-014.
+  - FR-074–FR-077: SC-015 and the tests FR-075 lists.
+- **Scope bounds**: these are out of scope:
+  - building the App Shell, the auth micro app, `core_kit`, and the micro apps' example projects, which are their own features;
+  - how an authenticated call through Core's API client gets the auth micro app's token, which is decided with the auth micro app and `core_kit`;
+  - an in-app developer menu;
+  - push notifications;
+  - offline caching of backend responses;
+  - certificate pinning;
+  - business entitlements;
+  - the consent screen, which belongs to the App Shell;
+  - the release pipeline beyond Core's documentation.
+- **Defaults to confirm** during `/speckit-clarify` if the team disagrees. They are recorded under Assumptions and in the requirements:
+  - The cross-cutting concerns that differ between the presets: analytics, crash reporting, logging, and feature flags, plus console diagnostics.
+  - The App Shell uses its vendors in every environment.
+  - Core doesn't log screen views on its own.
+  - Console defaults: 5 stack frames, 1,000-character bodies, and the debug level in examples.
+  - The 30-second call timeout.
+  - The 1-hour flag refresh interval.
+  - Core's own texts are in English only.
+  - Core waits up to 5 seconds for the session stream's first state before the first screen, then continues signed out with a warning.
+  - A route that needs sign-in with no sign-in path stops startup (`signInPathMissing`).
+  - Other micro apps sign the user out through the auth micro app's published endpoint or route.
+  - Core's lines replace the libraries' own console output. The framework's own report of a framework error is the only outside output kept, except in production release builds.
+  - Core logs its lines in every host, the App Shell included, in every build except a production release build, whatever implementations the host passes. The console has no options: developers filter the log by tag (amended on 2026-12-09, research R31).
+  - A state equal to the current one notifies no micro app, so a new sign-in for the same user notifies them only when the identity's details changed.
+  - An API header provider gets 2 seconds per call. After that, or when it fails, the call goes out without its header.
+  - API header values are masked in console lines, and no API header can use the authorization header's name.
+- Update (2026-12-04, after `/speckit-plan`): the user decided that the cross-cutting implementations live in the App Shell only, and that Core takes them as parameters. The presets and Core's Firebase package are gone from the spec:
+  - FR-011 makes Core's console implementations the default, with one optional configuration parameter per cross-cutting concern for the host's own implementation. Core's console lines no longer depend on the implementation.
+  - FR-063, FR-065, FR-066, and FR-069–FR-072 state what Core gives the host's implementations, and what its contracts require of them. The Firebase specifics (the vendor calls, Remote Config's refresh policy and cache, the platform settings, and the release pipeline) moved to the App Shell's feature.
+  - Also updated: User Stories 1, 2, and 7; the edge cases; FR-004, FR-007, FR-010 (no key for cached flag values), FR-012–FR-015, FR-017, FR-028, FR-029, FR-064, FR-075, FR-077, and FR-085; the Key Entities, where Cross-Cutting Implementation replaces Preset; SC-001, SC-003, SC-005, SC-006, SC-012, SC-016, and SC-017; and the assumptions.
+  - Every item still passes. Earlier notes that mention presets describe the spec as it was then.
+- Update (2026-12-04): the user chose `switchable_state` 0.2.0. New FR-088 moves Foundations to it, in the same release as the session source contract, which makes that release a minor bump. Also updated: FR-083, SC-020, a new clarification, and the Scope and Foundations version assumptions. Every item still passes.
+- Update (2026-12-04, later): the user removed Core's example app. FR-077 now has Core's tests start the samples and stand-ins, and the first host that adopts Core runs the checks that need a device. A new clarification and a Device checks assumption record it, and the Scope assumption changed. The plan also renamed the four cross-cutting contracts from `…Engine` to `…Adapter` and moved Core's capability folders under `lib/src/implementations/`. The spec names neither. Every item still passes.
+- Update (2026-12-06): the user decided that Core knows nothing about authentication, and that hosts connect the auth micro app through `core_kit`. This replaces every session design that earlier notes describe (the session source and keeper, the session broadcast, the session value with events, and the session owner):
+  - Foundations 0.5.0 adds no session types (FR-083, SC-020); Core takes an optional session stream and sign-in path, and offers `copyWith` (FR-007, FR-082); Core builds the session context from the stream (FR-054, FR-055).
+  - Withdrawn, keeping their numbers: FR-053 (refresh), FR-080 (demo session), and FR-086 (fresh clients). Rewritten: FR-003, FR-010, FR-011, FR-025, FR-044, FR-050, FR-056–FR-058, FR-059, FR-075, FR-077–FR-079, FR-081, FR-084, FR-087, and FR-088.
+  - User Story 5 has 16 new scenarios. Also updated: the edge cases, the Key Entities (Session Stream and Sign-In Path replace the Demo Session, Session Owner, Session Access Token, and Fresh Client), SC-001, SC-006, SC-018, and SC-020–SC-025, and the Scope, Foundations version, Auth micro app, `core_kit`, Spreading the session, Texts, Retries, and Out of scope assumptions.
+  - Authenticated calls are an open question for the auth micro app's feature, recorded in the Clarifications and Assumptions, not as a requirement. Every item still passes.
+- Update (2026-12-07): the user settled how the auth micro app checks the session and how calls get the token, from their earlier bank app:
+  - New FR-089 (app wrappers, applied in the router's builder) and FR-090 (API interceptors, run before each call), with SC-027 and SC-028 and the App Wrapper entity. The auth micro app's lifecycle widget checks expiry on every return to the foreground, and its interceptor checks it before each call and attaches the access token. `core_kit` adds both.
+  - Core still stores no token, checks no expiry, and has no check time limit of its own. Rewritten: FR-050, FR-058, US5 scenario 2, and the token edge case. The open question on authenticated calls is closed. Every item still passes.
+- Items marked incomplete require spec updates before `/speckit-clarify` or `/speckit-plan`.
