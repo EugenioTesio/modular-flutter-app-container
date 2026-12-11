@@ -61,6 +61,8 @@ Examples:
 [inter-module #14] transfers sent data /accounts/v1/balances params: {accountId: 42} (stub)
 [inter-module #14] transfers received 200 in 3 ms data: {balance: 120.5} trace: transfers.balance (stub)
 [crash] accounts sent FlutterError | route: /accounts/details/:accountId (accounts) (uncaught)
+[crash] transfers WARNING setUserIdentifier ignored: only Core sets the user identifier
+[log] host WARNING FirebaseAnalyticsImpl.logEvent failed with StateError; later failures are not printed
 [session] host received signed in as user-8f3a
 [session] host WARNING no first state after 5 s, starting signed out
 [permissions] transfers received request CameraDevicePermission() -> permanentlyDenied (stand-in)

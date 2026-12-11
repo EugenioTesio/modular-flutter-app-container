@@ -736,7 +736,7 @@ The user asked Core's code to read its shared services from `Injector.I` instead
 
 ### Tests for User Story 7 ⚠️
 
-- [ ] T147 [P] [US7] Write `core/test/implementations/telemetry/error_capture_test.dart`, per contracts/telemetry.md "Error capture" (FR-064, FR-065, SC-012, US7 scenarios 1 and 2, US2 scenario 4), with the recording crash reporter:
+- [X] T147 [P] [US7] Write `core/test/implementations/telemetry/error_capture_test.dart`, per contracts/telemetry.md "Error capture" (FR-064, FR-065, SC-012, US7 scenarios 1 and 2, US2 scenario 4), with the recording crash reporter:
   - a framework error gets `FlutterError.presentError`, except in a production release build, and reaches `recordError` with reason `uncaught`, the route, and its micro app; with Core's default, it prints the short `crash` record (type, micro app, route, `uncaught`, with no message or frames);
   - an asynchronous error in the zone reaches `recordError` with reason `uncaught`. `PlatformDispatcher.onError` returns `true`, so the runtime prints nothing;
   - an isolate error reaches `recordError` with reason `uncaught`;
@@ -746,7 +746,7 @@ The user asked Core's code to read its shared services from `Injector.I` instead
   - two runtimes disposed in start order: the newer one still captures errors after the older one is disposed, and Flutter's original hooks are back once both are disposed.
 
   Cite data-model.md `CrashReport.error` and `CrashReport.uncaught`.
-- [ ] T148 [P] [US7] Write `core/test/implementations/telemetry/crash_context_test.dart` (FR-057, FR-066–FR-068, US7 scenarios 2–5):
+- [X] T148 [P] [US7] Write `core/test/implementations/telemetry/crash_context_test.dart` (FR-057, FR-066–FR-068, US7 scenarios 2–5):
   - an uncaught error's context holds `route` and `micro_app_id` of the route on top, and no `micro_app_id` for a host route;
   - a handled error's `micro_app_id`, reason, and context belong to that report only, and a `null` stack trace is passed on as given;
   - handled errors, uncaught errors, and errors from `initialize` and `dispose` are all scrubbed of quoted input;
@@ -755,27 +755,29 @@ The user asked Core's code to read its shared services from `Injector.I` instead
   Cite data-model.md `CrashReport.stackTrace`, `CrashReport.reportingMicroApp`, `CrashReport.reason`, `CrashReport.context`, `CrashReport.routePattern`, and `CrashReport.routeMicroApp`.
 - [X] T149 [P] [US7] *Withdrawn on 2026-12-07*: Core routes no breadcrumbs (research R29, FR-070 removed).
 - [X] T150 [P] [US7] *Withdrawn on 2026-12-09*: Core has no collection switch; consent is the App Shell's (FR-069 removed).
-- [ ] T151 [P] [US7] Write `core/test/implementations/telemetry/implementation_exceptions_test.dart` (FR-063, FR-071, US7 scenario 7):
+- [X] T151 [P] [US7] Write `core/test/implementations/telemetry/implementation_exceptions_test.dart` (FR-063, FR-071, US7 scenario 7):
   - a host implementation that throws, or returns a failed future, never fails the micro app's call, and Core prints one warning per implementation and method;
   - a flags implementation's `changes` notify listeners, and an error on it is dropped;
   - reads never wait, and a read that throws gives the default.
 
 ### Implementation for User Story 7
 
-- [ ] T152 [US7] Implement error capture in `core/lib/src/implementations/telemetry/error_capture.dart`, per contracts/telemetry.md "Error capture" and research R18:
+- [X] T152 [US7] Implement error capture in `core/lib/src/implementations/telemetry/error_capture.dart`, per contracts/telemetry.md "Error capture" and research R18:
   - `FlutterError.onError`, `PlatformDispatcher.instance.onError`, and an isolate error listener, with the previous handlers saved, and at teardown put back, or turned into pass-throughs when a newer runtime replaced them (research R18);
   - recently recorded errors are remembered, so an error is reported once;
   - each error goes to the crash reporter in use through `recordError`, with reason `uncaught` and the route context that `CoreStartup` already builds for the zone's errors.
 
   Cite data-model.md `CrashReport.error` and `CrashReport.uncaught`. Wire it into `core/lib/src/bootstrap/core_guarded_zone.dart` and step 1 of `core/lib/src/bootstrap/core_startup.dart`. T147 must pass.
-- [ ] T153 [US7] In `core/lib/src/implementations/telemetry/micro_app_telemetry.dart`: scrub each handled error into a `CoreScrubbedErrorException` through `CoreQuotedInputScrubber` before it reaches the implementation, and ignore a micro app's `setUserIdentifier`, so only Core sets it.
+- [X] T153 [US7] In `core/lib/src/implementations/telemetry/micro_app_telemetry.dart`: scrub each handled error into a `CoreScrubbedErrorException` through `CoreQuotedInputScrubber` before it reaches the implementation, and ignore a micro app's `setUserIdentifier`, so only Core sets it.
 
   Cite data-model.md `CrashReport.error`, `CrashReport.stackTrace`, `CrashReport.reportingMicroApp`, `CrashReport.reason`, `CrashReport.context`, `CrashReport.routePattern`, and `CrashReport.routeMicroApp`. T148 must pass.
 - [X] T154 [US7] *Withdrawn on 2026-12-07*: Core routes no breadcrumbs (research R29, FR-070 removed).
 - [X] T155 [US7] *Withdrawn on 2026-12-09*: Core has no collection switch; consent is the App Shell's (FR-069 removed).
-- [ ] T156 [US7] In `core/lib/src/implementations/telemetry/micro_app_telemetry.dart`, print one `log` warning per host implementation and method that throws or fails (FR-063, FR-071). T151 must pass.
+- [X] T156 [US7] In `core/lib/src/implementations/telemetry/micro_app_telemetry.dart`, print one `log` warning per host implementation and method that throws or fails (FR-063, FR-071). T151 must pass.
 
 **Checkpoint**: With the App Shell's implementations, every crash names its micro app, and every uncaught one its screen.
+
+> **Implementation note (Phase 9):** `CoreErrorCapture` (`core/lib/src/implementations/telemetry/error_capture.dart`) is created by `CoreStartup` before its zone, installed right after the binding in step 1, and disposed with the runtime, not per attempt, so a retry keeps it. The zone's handler goes through it too, so an error that reaches the zone and a hook is reported once. A framework error that isn't a `FlutterError` is handed over as a `FlutterError` holding its scrubbed text, so Core's default prints the short record. Isolate errors arrive as text and are handed over as a `RemoteError`. Once two captures are disposed out of order, the hooks in place forward to Flutter's originals rather than being the originals themselves: errors reach the original hooks, but the functions aren't identical. A failing implementation prints `[log] host WARNING <Type>.<method> failed with <ErrorType>; later failures are not printed` once per bootstrap, through `MicroAppTelemetryWarnings`, a core service in `Injector.I`. A micro app's `setUserIdentifier` prints `[crash] <id> WARNING setUserIdentifier ignored: only Core sets the user identifier` once, in debug builds. The "error raised in startup step 1" case of T147 is covered by an uncaught error a micro app leaves behind in `initialize`, which reaches the crash reporter before the runner gets the first screen; nothing a test controls runs inside step 1 itself.
 
 ---
 
