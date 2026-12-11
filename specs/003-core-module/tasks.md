@@ -706,20 +706,23 @@ The user asked Core's code to read its shared services from `Injector.I` instead
 
 ### Tests for User Story 6 ⚠️
 
-- [ ] T143 [P] [US6] Write `core/test/implementations/storage/install_marker_test.dart`, with `PlatformFakes`. It covers every row of the reinstall cases table in contracts/device-and-storage.md "Reinstall wipe" (FR-059, US6 scenario 7):
+- [X] T143 [P] [US6] Write `core/test/implementations/storage/install_marker_test.dart`, with `PlatformFakes`. It covers every row of the reinstall cases table in contracts/device-and-storage.md "Reinstall wipe" (FR-059, US6 scenario 7):
   - a normal restart deletes nothing;
   - a missing general id, ids that differ, or a secure store that can't be read deletes every secure value, writes a new id to both stores, and prints `secure wiped after install`;
   - the check runs in step 5, before any micro app initializes, and so before the auth micro app restores the session, so a reinstalled app starts signed out (SC-026, Core's side);
   - with both stores failing, step 5 logs a warning, and startup continues. The micro apps' stores then return `unavailable`.
-- [ ] T144 [P] [US6] Write `core/test/implementations/permissions/permissions_stand_in_test.dart` (FR-061, FR-081, US6 scenario 5):
+- [X] T144 [P] [US6] Write `core/test/implementations/permissions/permissions_stand_in_test.dart` (FR-061, FR-081, US6 scenario 5):
   - `DevicePermissionsStandIn` answers status and request checks from its function, with its service status defaults and its `openAppSettings` result;
   - its records are marked `(stand-in)`;
   - in production, startup stops with `standInInProduction`.
 
 ### Implementation for User Story 6
 
-- [ ] T145 [US6] Implement the install marker in `core/lib/src/implementations/storage/install_marker.dart`, per contracts/device-and-storage.md "Reinstall wipe", and run it in step 5 of `core/lib/src/bootstrap/core_startup.dart`. T143 must pass.
-- [ ] T146 [US6] Implement `DevicePermissionsStandIn` in `core/lib/src/implementations/permissions/device_permissions_stand_in.dart`. Add its production check to `core/lib/src/bootstrap/core_startup_checks.dart`, and its entry to the startup summary. Export it from `core/lib/core.dart`. T144 must pass.
+- [X] T145 [US6] Implement the install marker in `core/lib/src/implementations/storage/install_marker.dart`, per contracts/device-and-storage.md "Reinstall wipe", and run it in step 5 of `core/lib/src/bootstrap/core_startup.dart`. T143 must pass.
+- [X] T146 [US6] Implement `DevicePermissionsStandIn` in `core/lib/src/implementations/permissions/device_permissions_stand_in.dart`. Add its production check to `core/lib/src/bootstrap/core_startup_checks.dart`, and its entry to the startup summary. Export it from `core/lib/core.dart`. T144 must pass.
+
+  - Note (T145): the check is `CoreInstallMarker` (`kept`, `wiped`, or `failed`). A wipe prints `[storage] host sent secure wiped after install`; when both stores fail, it prints `[storage] host WARNING install check failed: the stores are unavailable`. The install id goes to the general store in use, so a host's general-store override holds `core.install_id` too.
+  - Note (T146): the production check runs in step 4, after the overrides are staged, because the stand-in arrives through `overrides`. The summary shows `device permissions: stand-in`.
 
 **Checkpoint**: Micro apps keep to their own keys, a reinstall starts clean, and an example can reproduce any permission state.
 

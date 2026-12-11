@@ -63,7 +63,7 @@ Examples:
 [crash] accounts sent FlutterError | route: /accounts/details/:accountId (accounts) (uncaught)
 [session] host received signed in as user-8f3a
 [session] host WARNING no first state after 5 s, starting signed out
-[permissions] transfers received request CameraDevicePermission -> permanentlyDenied (stand-in)
+[permissions] transfers received request CameraDevicePermission() -> permanentlyDenied (stand-in)
 ```
 
 ## Masking (FR-025, FR-029, FR-058)
