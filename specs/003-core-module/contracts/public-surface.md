@@ -16,7 +16,7 @@ Every host declares and imports `core`, the Core repository's only package, or, 
 
 | Area | Types | Contract |
 |------|-------|----------|
-| Bootstrap | `CoreBootstrap`, `CoreRuntime`, `CoreConfiguration`, `CoreEnvironmentValues`, `CoreStartupExceptionBuilder`, `CoreNotFoundBuilder` | [bootstrap.md](bootstrap.md) |
+| Bootstrap | `CoreBootstrap`, `CoreRuntime`, `CoreRuntimeState`, `CoreConfiguration`, `CoreEnvironmentValues`, `CoreStartupExceptionBuilder`, `CoreNotFoundBuilder` | [bootstrap.md](bootstrap.md) |
 | Dependency injection | `CoreHostType`, `CoreInjectorOverrides` | [dependency-injection.md](dependency-injection.md) |
 | Startup errors | `CoreStartupException`, `CoreStartupProblem`, `CoreStartupProblemType` | [bootstrap.md](bootstrap.md) |
 | Cross-cutting concerns: Core's defaults, which implement the Foundations contracts, and the keys Core adds | `CoreAnalytics`, `CoreAnalyticsEvent`, `CoreCrashReporter`, `CoreCrashReport`, `CoreAppLogger`, `CoreLogEntry`, `CoreFeatureFlags`, `CoreTelemetryKeys` | [telemetry.md](telemetry.md) |

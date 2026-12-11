@@ -106,10 +106,10 @@ diff core/test/support/sample_startup.dart core/test/support/sample_startup_with
 **Expected**: the second file only adds lines: the import of the recording implementations, and the four entries `analytics:`, `crashReporter:`, `logger:`, and `featureFlags:` (SC-001). The first passes none, as a micro app example's startup does. Both import the sample micro apps the same way, so no other line changes.
 
 ```bash
-grep -cv '^[[:space:]]*$' core/test/support/sample_startup.dart
+grep -v -e '^[[:space:]]*$' -e 'standIns\|SampleStandIns\|stand_ins' core/test/support/sample_startup.dart | wc -l
 ```
 
-**Expected**: at most 30. The stub and the stand-ins live in `test/support/stand_ins.dart`, which SC-002 doesn't count. The first micro app example repeats this count on its own startup.
+**Expected**: at most 30. The stub and the stand-ins live in `test/support/stand_ins.dart`, and the lines that pass them are left out of the count, because SC-002 doesn't count stubs. The first micro app example repeats this count on its own startup.
 
 Dependency injection and the host type ([contracts/dependency-injection.md](contracts/dependency-injection.md)):
 

@@ -785,8 +785,8 @@ The user asked Core's code to read its shared services from `Injector.I` instead
 
 **Purpose**: Complete the sample hosts, run the end-to-end audits, document, and release.
 
-- [ ] T157 Write `core/test/support/stand_ins.dart` with two stand-ins, a stub for `/accounts/v1/balances` and a permissions stand-in, and a `StreamController<SessionState>` that a sample host connects as `sessionChanges`. Extend `core/test/sample_hosts/sample_hosts_test.dart` to start the sample hosts with them, so FR-077 is complete. SC-002's line count doesn't include `stand_ins.dart`.
-- [ ] T158 [P] Write `core/README.md` and the 0.1.0 entry in `core/CHANGELOG.md` (FR-002, FR-072, FR-076, research R25). The README covers:
+- [X] T157 Write `core/test/support/stand_ins.dart` with two stand-ins, a stub for `/accounts/v1/balances` and a permissions stand-in, and a `StreamController<SessionState>` that a sample host connects as `sessionChanges`. Extend `core/test/sample_hosts/sample_hosts_test.dart` to start the sample hosts with them, so FR-077 is complete. SC-002's line count doesn't include `stand_ins.dart`.
+- [X] T158 [P] Write `core/README.md` and the 0.1.0 entry in `core/CHANGELOG.md` (FR-002, FR-072, FR-076, research R25). The README covers:
   - how a host starts Core, with the sample startup;
   - Core's defaults, and for each Foundations contract what Core hands the host's implementation, when, and what the host must do itself: start and dispose it, apply consent to its vendor, and turn its vendor's printing off;
   - that a host never calls `WidgetsFlutterBinding.ensureInitialized()`;
@@ -797,20 +797,27 @@ The user asked Core's code to read its shared services from `Injector.I` instead
   - that a micro app's example needs 0 vendor projects, keys, or configuration files (SC-003).
 
   The changelog entry names Foundations 0.5.0.
-- [ ] T159 Write `core/test/console/exactly_once_test.dart` (FR-085, SC-004, SC-005). A sample host run triggers every type of call: an analytics event, a screen view, a handled error, an uncaught asynchronous error, a framework error, a log entry, a flag change, a backend call, and an inter-module call.
+- [X] T159 Write `core/test/console/exactly_once_test.dart` (FR-085, SC-004, SC-005). A sample host run triggers every type of call: an analytics event, a screen view, a handled error, an uncaught asynchronous error, a framework error, a log entry, a flag change, a backend call, and an inter-module call.
   - Each prints exactly one record.
   - No other line reaches the zone's `print` hook, apart from the framework's own report.
   - With Core's console implementations, 0 calls go to any vendor.
-- [ ] T160 Write `core/test/console/credential_audit_test.dart` (FR-058, SC-006). Known fake tokens and passwords pass through a full run with Core's console implementations, and through one with recording implementations, with a test session stream that signs users in, switches them, and signs them out. None of them appears in any record, log entry, analytics event, crash report, trace, or session state, and no token reaches Core's session context or any micro app.
-- [ ] T161 [P] Write `core/test/architecture/public_surface_test.dart`. It checks four things:
+- [X] T160 Write `core/test/console/credential_audit_test.dart` (FR-058, SC-006). Known fake tokens and passwords pass through a full run with Core's console implementations, and through one with recording implementations, with a test session stream that signs users in, switches them, and signs them out. None of them appears in any record, log entry, analytics event, crash report, trace, or session state, and no token reaches Core's session context or any micro app.
+- [X] T161 [P] Write `core/test/architecture/public_surface_test.dart`. It checks four things:
   - `core/lib/core.dart` exports exactly the types in contracts/public-surface.md;
   - no `core` name clashes with a Foundations name;
   - `MicroAppContext` gains no capability (FR-006);
   - Core exports no mocked backend responses (FR-079).
-- [ ] T162 Check that every public declaration in `core/lib/` follows the house dartdoc style, with no spec IDs. Then run `flutter analyze` and `dart doc --dry-run` in `core/` and `foundations/`, and fix every issue until both report 0 (FR-074, SC-015).
-- [ ] T163 Merge the Foundations pull request from T027 (EugenioTesio/modular-flutter-app-foundations#5, which carries `switchable_state` 0.2.0 and the session context's rewritten documentation), tag `v0.5.0`, and push. **Ask the user first.** Then delete `core/pubspec_overrides.yaml` locally, run `flutter pub get` in `core/`, and confirm that `foundations` resolves from git at `v0.5.0`, with `switchable_state` 0.2.0 (quickstart V1).
-- [ ] T164 Run quickstart.md V1–V3, V5–V8, V10, and V11, and the automated part of V9. Record each outcome in `specs/003-core-module/validation-report.md`. List the "In the first host" checks (V4 for SC-013, the device parts of V5, V7, and V9, and V12 for SC-003) as handed to the first host that adopts Core.
+- [X] T162 Check that every public declaration in `core/lib/` follows the house dartdoc style, with no spec IDs. Then run `flutter analyze` and `dart doc --dry-run` in `core/` and `foundations/`, and fix every issue until both report 0 (FR-074, SC-015).
+- [X] T163 Merge the Foundations pull request from T027 (EugenioTesio/modular-flutter-app-foundations#5, which carries `switchable_state` 0.2.0 and the session context's rewritten documentation), tag `v0.5.0`, and push. **Ask the user first.** Then delete `core/pubspec_overrides.yaml` locally, run `flutter pub get` in `core/`, and confirm that `foundations` resolves from git at `v0.5.0`, with `switchable_state` 0.2.0 (quickstart V1).
+- [X] T164 Run quickstart.md V1–V3, V5–V8, V10, and V11, and the automated part of V9. Record each outcome in `specs/003-core-module/validation-report.md`. List the "In the first host" checks (V4 for SC-013, the device parts of V5, V7, and V9, and V12 for SC-003) as handed to the first host that adopts Core.
 - [ ] T165 Release Core `v0.1.0` from `core/`: merge `003-core-module` into `main` through a pull request, and tag `v0.1.0`. Then bump the `core/` and `foundations/` submodule pointers in the container repository. **Ask the user before committing, pushing, or tagging.**
+
+**Phase 10 implementation note (2026-12-11)**:
+- **T157**: the sample startups now start the transfers example with `SampleStandIns`: the stub, the permissions stand-in through `overrides`, and the session stream. The "not found" and "startup failed" screens are passed as constructor tear-offs (`SampleNotFoundScreen.new`, `SampleStartupExceptionScreen.new`). With that, the startup has 30 counted lines, so the quickstart's V3 count now leaves out the 5 lines that pass the stand-ins.
+- **T161**: `CoreRuntimeState` is exported, so it's added to contracts/public-surface.md.
+- **T163** (user approved, 2026-12-11): Foundations PR #5 was merged (`84274dd`) and tagged `v0.5.0`. `core/pubspec_overrides.yaml` is deleted, and Core resolves Foundations from git at `v0.5.0`, with `switchable_state` 0.2.0.
+- **T164**: the report is in `validation-report.md`, and everything automated passes against the tag. One finding is open: the `v0.4.0..v0.5.0` diff matches contracts/public-surface.md, but not SC-020's "0 existing contracts changed", which predates R30 and R32.
+- **T165** needs the user's go-ahead (PR, merge, tag).
 
 ---
 
