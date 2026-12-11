@@ -810,14 +810,14 @@ The user asked Core's code to read its shared services from `Injector.I` instead
 - [X] T162 Check that every public declaration in `core/lib/` follows the house dartdoc style, with no spec IDs. Then run `flutter analyze` and `dart doc --dry-run` in `core/` and `foundations/`, and fix every issue until both report 0 (FR-074, SC-015).
 - [X] T163 Merge the Foundations pull request from T027 (EugenioTesio/modular-flutter-app-foundations#5, which carries `switchable_state` 0.2.0 and the session context's rewritten documentation), tag `v0.5.0`, and push. **Ask the user first.** Then delete `core/pubspec_overrides.yaml` locally, run `flutter pub get` in `core/`, and confirm that `foundations` resolves from git at `v0.5.0`, with `switchable_state` 0.2.0 (quickstart V1).
 - [X] T164 Run quickstart.md V1–V3, V5–V8, V10, and V11, and the automated part of V9. Record each outcome in `specs/003-core-module/validation-report.md`. List the "In the first host" checks (V4 for SC-013, the device parts of V5, V7, and V9, and V12 for SC-003) as handed to the first host that adopts Core.
-- [ ] T165 Release Core `v0.1.0` from `core/`: merge `003-core-module` into `main` through a pull request, and tag `v0.1.0`. Then bump the `core/` and `foundations/` submodule pointers in the container repository. **Ask the user before committing, pushing, or tagging.**
+- [X] T165 Release Core `v0.1.0` from `core/`: merge `003-core-module` into `main` through a pull request, and tag `v0.1.0`. Then bump the `core/` and `foundations/` submodule pointers in the container repository. **Ask the user before committing, pushing, or tagging.**
 
 **Phase 10 implementation note (2026-12-11)**:
 - **T157**: the sample startups now start the transfers example with `SampleStandIns`: the stub, the permissions stand-in through `overrides`, and the session stream. The "not found" and "startup failed" screens are passed as constructor tear-offs (`SampleNotFoundScreen.new`, `SampleStartupExceptionScreen.new`). With that, the startup has 30 counted lines, so the quickstart's V3 count now leaves out the 5 lines that pass the stand-ins.
 - **T161**: `CoreRuntimeState` is exported, so it's added to contracts/public-surface.md.
 - **T163** (user approved, 2026-12-11): Foundations PR #5 was merged (`84274dd`) and tagged `v0.5.0`. `core/pubspec_overrides.yaml` is deleted, and Core resolves Foundations from git at `v0.5.0`, with `switchable_state` 0.2.0.
 - **T164**: the report is in `validation-report.md`, and everything automated passes against the tag. One finding is open: the `v0.4.0..v0.5.0` diff matches contracts/public-surface.md, but not SC-020's "0 existing contracts changed", which predates R30 and R32.
-- **T165** needs the user's go-ahead (PR, merge, tag).
+- **T165** (user approved, 2026-12-11): Core PR #1 was merged (`fbb230a`) and tagged `v0.1.0`. The container's `core` submodule now points at `fbb230a`, and `foundations` at `84274dd` (`v0.5.0`).
 
 ---
 
