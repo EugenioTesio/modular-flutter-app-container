@@ -602,7 +602,7 @@ The user asked Core's code to read its shared services from `Injector.I` instead
 
 ### Tests for User Story 5 ⚠️
 
-- [ ] T126 [P] [US5] Write `core/test/implementations/session/session_wiring_test.dart`, with a test `StreamController<SessionState>` (rules S1, S2, and S6 in contracts/session.md, FR-054, FR-082):
+- [X] T126 [P] [US5] Write `core/test/implementations/session/session_wiring_test.dart`, with a test `StreamController<SessionState>` (rules S1, S2, and S6 in contracts/session.md, FR-054, FR-082):
   - Core subscribes to `sessionChanges` before any micro app initializes, and a micro app that reads the session in `initialize` gets `current` (signed out until the first state) and every later change;
   - Core keeps the host's `microApps` order, and moves no micro app;
   - every micro app's `MicroAppContext.session` is the same instance (US5 scenario 7);
@@ -611,28 +611,28 @@ The user asked Core's code to read its shared services from `Injector.I` instead
   - teardown cancels the subscription, and a Core started again listens to the stream of its new configuration (US5 scenario 16).
 
   Cite data-model.md `SessionStream.sessionChanges`, `SessionContext.current`, and `SessionContext.changes`.
-- [ ] T127 [P] [US5] Write `core/test/implementations/session/first_state_wait_test.dart`, with `fake_async` (rule S3, SC-021, US5 scenarios 3, 4, and 6):
+- [X] T127 [P] [US5] Write `core/test/implementations/session/first_state_wait_test.dart`, with `fake_async` (rule S3, SC-021, US5 scenarios 3, 4, and 6):
   - a first state that arrives within 5 seconds is applied before the first screen is passed to the runner, so every micro app reads it from the first screen;
   - with no first state after 5 seconds, the first screen opens signed out, one `session` warning prints, and the first state is applied when it arrives;
   - without a stream, there is no wait.
 
   Cite data-model.md `SessionStream.sessionChanges` and `SessionContext.current`.
-- [ ] T128 [P] [US5] Write `core/test/implementations/session/session_stream_errors_test.dart` (rule S5, SC-022, US5 scenario 9):
+- [X] T128 [P] [US5] Write `core/test/implementations/session/session_stream_errors_test.dart` (rule S5, SC-022, US5 scenario 9):
   - an error on the stream keeps `current`, reaches no listener of `changes` as an error, and prints one warning;
   - the end of the stream keeps `current`, leaves `changes` open, and prints one warning.
 
   Cite data-model.md `SessionContext.current` and `SessionContext.changes`.
-- [ ] T129 [P] [US5] Write `core/test/implementations/session/session_end_guard_test.dart`, with the guard from US4 (rules S8, S9, and S12, SC-025, US5 scenarios 1 and 15):
+- [X] T129 [P] [US5] Write `core/test/implementations/session/session_end_guard_test.dart`, with the guard from US4 (rules S8, S9, and S12, SC-025, US5 scenarios 1 and 15):
   - a signed-out user who opens a guarded route goes to `signInPath`, and reaches the requested location once the stream publishes a signed-in state;
   - a session that the stream ends while the user is on a guarded route sends the user to `signInPath`, and the next sign-in lands on `initialLocation`, whoever signs in;
   - a sign-out or a switch to another user drops any location the guard remembered;
   - Core never publishes a signed-out state of its own.
 
   Cite data-model.md `SessionStream.signInPath` and `SessionContext.changes`.
-- [ ] T130 [P] [US5] Write `core/test/implementations/api/no_token_test.dart`, with the loopback server (rule S10, step P7 in contracts/api-client.md, FR-050, US5 scenario 2):
+- [X] T130 [P] [US5] Write `core/test/implementations/api/no_token_test.dart`, with the loopback server (rule S10, step P7 in contracts/api-client.md, FR-050, US5 scenario 2):
   - with no API interceptor, a call carries no `Authorization` header, whatever the session state;
   - a 401 returns `unauthorized`, with no refresh and no resend: the server sees exactly one request.
-- [ ] T131 [P] [US5] Write `core/test/implementations/api/api_headers_test.dart` (FR-087, SC-024, US5 scenario 14):
+- [X] T131 [P] [US5] Write `core/test/implementations/api/api_headers_test.dart` (FR-087, SC-024, US5 scenario 14):
   - each provider's value goes on every call;
   - a `null` answer leaves the header out;
   - a provider that fails or passes its time limit is skipped, with a warning that names the header and never its value;
@@ -640,10 +640,10 @@ The user asked Core's code to read its shared services from `Injector.I` instead
   - records show the header's name with `***`, and its value appears in no log, crash report, or trace.
 
   Cite data-model.md `CoreApiHeader.name`, `CoreApiHeader.value`, and `CoreApiHeader.timeLimit`.
-- [ ] T132 [P] [US5] Write `core/test/implementations/session/example_session_stream_test.dart` (SC-018, US5 scenario 13). A sample host connects its own `StreamController<SessionState>`, as an example without the auth micro app would, and publishes signed out, signed in, another user, and a signed-out state for an expiry:
+- [X] T132 [P] [US5] Write `core/test/implementations/session/example_session_stream_test.dart` (SC-018, US5 scenario 13). A sample host connects its own `StreamController<SessionState>`, as an example without the auth micro app would, and publishes signed out, signed in, another user, and a signed-out state for an expiry:
   - micro apps are notified exactly as with the auth micro app, and routes that need sign-in are guarded again;
   - the sample micro apps need no change.
-- [ ] T133 [P] [US5] Write `core/test/bootstrap/session_startup_checks_test.dart` (FR-016, FR-081, FR-084, FR-087, US5 scenarios 11 and 12, SC-019). Startup stops with the named problem for each case:
+- [X] T133 [P] [US5] Write `core/test/bootstrap/session_startup_checks_test.dart` (FR-016, FR-081, FR-084, FR-087, US5 scenarios 11 and 12, SC-019). Startup stops with the named problem for each case:
   - `signInRouteNotDeclared`;
   - `signInRouteRequiresSignIn`;
   - `signInPathMissing`, when a route needs sign-in and `signInPath` is `null`;
@@ -651,42 +651,48 @@ The user asked Core's code to read its shared services from `Injector.I` instead
   - `authorizationApiHeader`;
   - `duplicateApiHeader`;
   - `invalidApiHeaderName`.
-- [ ] T134 [P] [US5] Write `core/test/implementations/session/session_records_test.dart` (rule S7, FR-027, FR-057, FR-058, US5 scenario 7):
+- [X] T134 [P] [US5] Write `core/test/implementations/session/session_records_test.dart` (rule S7, FR-027, FR-057, FR-058, US5 scenario 7):
   - the first state and each later change print one `session` record with only the user id;
   - the crash reporter in use gets `setUserIdentifier(userId)` for the first state and each signed-in change, and `null` for each signed-out one;
   - a skipped equal state prints nothing and sets nothing;
   - no token appears in any record.
 
   Cite data-model.md `SessionContext.current`, `SessionContext.changes`, and `CrashReport.userIdentifier`.
-- [ ] T166 [P] [US5] Write `core/test/implementations/api/api_interceptors_test.dart`, with the loopback server, per contracts/api-client.md "API interceptors" (FR-090, SC-027):
+- [X] T166 [P] [US5] Write `core/test/implementations/api/api_interceptors_test.dart`, with the loopback server, per contracts/api-client.md "API interceptors" (FR-090, SC-027):
   - interceptors run in list order, after the API headers, and a later one sees the headers an earlier one set;
   - an interceptor can set `Authorization`, and the server receives it;
   - an `Err` stops the call: nothing is sent, no later interceptor runs, and the caller gets that exception;
   - a throw stops the call with `unknown` and a `network` warning that names the interceptor, never the error's message;
   - every header an interceptor sets prints as `***`, and its value appears in no log, crash report, or trace.
-- [ ] T167 [P] [US5] Write `core/test/bootstrap/app_wrappers_test.dart` (FR-089, SC-028):
+- [X] T167 [P] [US5] Write `core/test/bootstrap/app_wrappers_test.dart` (FR-089, SC-028):
   - each wrapper wraps every route, inside localization, theme, and brand, with the first in the list outermost;
   - a wrapper that watches the app lifecycle sees a return to the foreground, and a signed-out state it then publishes on a test session stream sends the user to `signInPath`;
   - no wrappers leaves the tree as before.
 
 ### Implementation for User Story 5
 
-- [ ] T135 [US5] Add stream errors and the end of the stream to `core/lib/src/implementations/session/core_session_context.dart` (rule S5, research R28): keep `current`, pass nothing on, keep `changes` open, and print a `session` warning. T128 must pass.
-- [ ] T136 [US5] Implement step 6 of `core/lib/src/bootstrap/core_startup.dart` (research R4 and R28, rules S1, S2, and S6): create the `CoreSessionContext` from T079, subscribe it to `sessionChanges` before any micro app initializes, keep the `microApps` order, hand the same instance to the context factory as every micro app's `session`, and cancel the subscription at teardown. Cite data-model.md `SessionStream.sessionChanges`.
-- [ ] T137 [US5] Implement the session records and the user identifier in `core/lib/src/implementations/session/session_records.dart` (rule S7, FR-027, FR-057): on the first state and each change from `changes`, set or clear the user identifier through the crash reporting service, and print one `session` record. Cite data-model.md `SessionContext.changes` and `CrashReport.userIdentifier`. T134 must pass.
-- [ ] T138 [US5] Implement the wait for the first state in step 10 of `core/lib/src/bootstrap/core_startup.dart` (rule S3): before passing the first screen to the runner, wait for the first state for up to 5 seconds, with `package:clock`, then continue signed out with a `session` warning. No stream, no wait. T127 must pass.
-- [ ] T139 [US5] Implement step P7 in `core/lib/src/implementations/api/core_api_request_sender.dart`, per contracts/api-client.md (rule S10, FR-050): Core adds no `Authorization` header of its own, and a 401 returns `unauthorized` with no refresh and no resend. T130 must pass.
-- [ ] T168 [US5] Add `CoreApiInterceptor` and `CoreApiCall` in `core/lib/src/implementations/api/core_api_interceptor.dart`, the `apiInterceptors` field and its `copyWith` entry in `CoreConfiguration`, and step P4, interceptors, to `core/lib/src/implementations/api/core_api_request_sender.dart`, per contracts/api-client.md "API interceptors" (FR-090). Mask interceptor-set headers in the `network` record, and export both types from `core/lib/core.dart`. T166 must pass.
-- [ ] T169 [US5] Add the `appWrappers` field and its `copyWith` entry in `CoreConfiguration`, and apply the wrappers in the `MaterialApp.router` builder of `core/lib/src/bootstrap/core_app.dart`, inside localization, theme, and brand, first outermost (FR-089). T167 must pass.
-- [ ] T140 [US5] Add step P3, API headers, to `core/lib/src/implementations/api/core_api_request_sender.dart` (FR-087). Cite data-model.md `CoreApiHeader.name`, `CoreApiHeader.value`, and `CoreApiHeader.timeLimit`. T131 must pass.
-- [ ] T141 [US5] In `core/lib/src/implementations/routing/sign_in_guard.dart`, send signed-out users to `configuration.signInPath`, and drop the remembered location on a sign-out or a switch to another user (rule S8, FR-056). T129 must pass.
-- [ ] T142 [US5] Add the session checks and the summary entry:
+- [X] T135 [US5] Add stream errors and the end of the stream to `core/lib/src/implementations/session/core_session_context.dart` (rule S5, research R28): keep `current`, pass nothing on, keep `changes` open, and print a `session` warning. T128 must pass.
+- [X] T136 [US5] Implement step 6 of `core/lib/src/bootstrap/core_startup.dart` (research R4 and R28, rules S1, S2, and S6): create the `CoreSessionContext` from T079, subscribe it to `sessionChanges` before any micro app initializes, keep the `microApps` order, hand the same instance to the context factory as every micro app's `session`, and cancel the subscription at teardown. Cite data-model.md `SessionStream.sessionChanges`.
+- [X] T137 [US5] Implement the session records and the user identifier in `core/lib/src/implementations/session/session_records.dart` (rule S7, FR-027, FR-057): on the first state and each change from `changes`, set or clear the user identifier through the crash reporting service, and print one `session` record. Cite data-model.md `SessionContext.changes` and `CrashReport.userIdentifier`. T134 must pass.
+- [X] T138 [US5] Implement the wait for the first state in step 10 of `core/lib/src/bootstrap/core_startup.dart` (rule S3): before passing the first screen to the runner, wait for the first state for up to 5 seconds, with `package:clock`, then continue signed out with a `session` warning. No stream, no wait. T127 must pass.
+- [X] T139 [US5] Implement step P7 in `core/lib/src/implementations/api/core_api_request_sender.dart`, per contracts/api-client.md (rule S10, FR-050): Core adds no `Authorization` header of its own, and a 401 returns `unauthorized` with no refresh and no resend. T130 must pass.
+- [X] T168 [US5] Add `CoreApiInterceptor` and `CoreApiCall` in `core/lib/src/implementations/api/core_api_interceptor.dart`, the `apiInterceptors` field and its `copyWith` entry in `CoreConfiguration`, and step P4, interceptors, to `core/lib/src/implementations/api/core_api_request_sender.dart`, per contracts/api-client.md "API interceptors" (FR-090). Mask interceptor-set headers in the `network` record, and export both types from `core/lib/core.dart`. T166 must pass.
+- [X] T169 [US5] Add the `appWrappers` field and its `copyWith` entry in `CoreConfiguration`, and apply the wrappers in the `MaterialApp.router` builder of `core/lib/src/bootstrap/core_app.dart`, inside localization, theme, and brand, first outermost (FR-089). T167 must pass.
+- [X] T140 [US5] Add step P3, API headers, to `core/lib/src/implementations/api/core_api_request_sender.dart` (FR-087). Cite data-model.md `CoreApiHeader.name`, `CoreApiHeader.value`, and `CoreApiHeader.timeLimit`. T131 must pass.
+- [X] T141 [US5] In `core/lib/src/implementations/routing/sign_in_guard.dart`, send signed-out users to `configuration.signInPath`, and drop the remembered location on a sign-out or a switch to another user (rule S8, FR-056). T129 must pass.
+- [X] T142 [US5] Add the session checks and the summary entry:
   - add `signInPathMissing` to `CoreStartupProblemType` in `core/lib/src/exceptions/core_startup_exception.dart`;
   - after step 9 of `core/lib/src/bootstrap/core_startup.dart`, add the sign-in path checks (`signInRouteNotDeclared`, `signInRouteRequiresSignIn`, and `signInPathMissing`), using `container.microAppIdOf` and `container.requiresAuthentication` (FR-084). Cite data-model.md `SessionStream.signInPath`;
   - add the API header checks (`authorizationApiHeader`, `duplicateApiHeader`, and `invalidApiHeaderName`) to `core/lib/src/bootstrap/core_startup_checks.dart`. Cite data-model.md `CoreApiHeader.name`;
   - in the startup summary, show the session entry: `stream (sign-in <path>)`, or `none (signed out)`.
 
   T126–T134 must pass.
+
+  - Note (Phase 7): T136, T139, T140, T141, T168, and T169 were already in place from US1 and US4; this phase added their tests.
+  - Note (T133): the `standInInProduction` case waits for `DevicePermissionsStandIn`, which US6 adds; it is covered there.
+  - Note (T137, T138): the session context reports the first state, even one equal to `current`, through an `onState` callback, and `CoreSessionRecords` prints the records and sets the user identifier. The wait uses a `Timer`, which `fake_async` and widget tests control, so `package:clock` wasn't needed.
+  - Note (T135): teardown no longer waits for the host's stream to finish cancelling, so a stream whose cancel never completes can't hold up teardown.
+  - Note (tests): the test host now signs in a test user through a stream and declares `/sign-in`, because the new `signInPathMissing` check stops any host whose routes need sign-in without a sign-in path.
 
 **Checkpoint**: Core follows the session stream that the host connects, and gives every micro app one read-only session context, identity only. It knows nothing about authentication: Core stores no token and gives none to a micro app. The host's app wrappers and API interceptors let the auth micro app check the session on every return to the foreground and before each call, and attach the access token, through `core_kit`.
 
