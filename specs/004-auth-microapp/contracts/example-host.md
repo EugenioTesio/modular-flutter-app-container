@@ -30,12 +30,14 @@ Future<void> main() async {
   final environment = AppInfoEnvironment.values.byName(
     const String.fromEnvironment('AUTH_EXAMPLE_ENVIRONMENT', defaultValue: 'development'),
   );
+  const stateAdapter = RiverpodStateAdapter();
   final auth = AuthMicroApp(
     dataSource: AuthDemoRemoteDataSource(
       delay: const Duration(milliseconds: 800),
       accessTokenLifetime: const Duration(seconds: 60),
       refreshTokenLifetime: const Duration(minutes: 5),
     ),
+    stateAdapter: stateAdapter, // the same adapter Core gets
   );
   final baseUrl = CoreEnvironmentValues(baseUrl: Uri.parse('https://api.auth-example.invalid'));
 
@@ -50,7 +52,7 @@ Future<void> main() async {
       signInPath: auth.signInPath,
       appWrappers: [ExampleAuthLifecycleWatcher.wrapperFor(auth)],
       apiInterceptors: [ExampleAuthInterceptor(auth.apiCallInterceptor)],
-      stateAdapter: RiverpodStateAdapter(),
+      stateAdapter: stateAdapter,
       initialLocation: SampleMicroApp.homePath,
       notFoundBuilder: ExampleScreens.notFound,
       startupExceptionBuilder: ExampleScreens.startupFailed,

@@ -1,6 +1,6 @@
 # Phase 0 Research: Auth Micro App, Its Core Example, and `core_kit`
 
-Every open question in the plan's Technical Context is resolved here. Each entry gives the decision, the reasoning, and the alternatives considered. It builds on spec 003's [R28](../003-core-module/research.md#r28-session-input-and-core_kit) and [session contract](../003-core-module/contracts/session.md), and on the Foundations `v0.5.0` and Core `v0.1.0` sources as tagged. Since 2026-12-16 the feature builds on Foundations `v0.6.0` and Core `v0.2.0`, which add only Equatable ([R21](#r21-entities-and-models-equatable-through-foundations)). Versions are as of 2026-12-14: Flutter 3.47.9 and Dart 3.13.7 on this machine.
+Every open question in the plan's Technical Context is resolved here. Each entry gives the decision, the reasoning, and the alternatives considered. It builds on spec 003's [R28](../003-core-module/research.md#r28-session-input-and-core_kit) and [session contract](../003-core-module/contracts/session.md), and on the Foundations `v0.5.0` and Core `v0.1.0` sources as tagged. Since 2026-12-16 the feature builds on Foundations `v0.6.0` and Core `v0.2.0`, which add only Equatable ([R21](#r21-entities-models-and-mappers-equatable-through-foundations)). Versions are as of 2026-12-14: Flutter 3.47.9 and Dart 3.13.7 on this machine.
 
 ## R1. Repositories, branches, and release order
 
@@ -15,7 +15,7 @@ Every open question in the plan's Technical Context is resolved here. Each entry
   - The auth repository was created on 2026-12-15, after the user approved it. It starts with a `main` that holds only the development files (R19).
   - The feature's work goes on a `004-auth-microapp` branch in the auth repository, and later in Core's repository for `core_kit`, each merged by pull request, as spec 003 did in `core`.
   - Release order:
-    1. Foundations `v0.6.0`, then Core `v0.2.0`, which only deliver Equatable ([R21](#r21-entities-and-models-equatable-through-foundations));
+    1. Foundations `v0.6.0`, then Core `v0.2.0`, which only deliver Equatable ([R21](#r21-entities-models-and-mappers-equatable-through-foundations));
     2. `auth_microapp` `v0.1.0`, once its tests and its example pass;
     3. `core_kit-v0.1.0`, a tag on Core's `main` once `core_kit`'s pull request merges. Core's package doesn't change after `v0.2.0`, so `core_kit` gets no Core release of its own;
     4. the container, in one pull request on `004-auth-microapp`: the `foundations` pointer at `v0.6.0`, the `auth-microapp` submodule at its release commit, the `core` pointer moved to `core_kit-v0.1.0`, and the `CLAUDE.md` change (R20).
@@ -38,7 +38,7 @@ Every open question in the plan's Technical Context is resolved here. Each entry
 
   | Package | Runtime dependencies | Development dependencies |
   |---------|----------------------|--------------------------|
-  | `auth_microapp` | `flutter` (SDK), `foundations` by git tag `v0.6.0` | `flutter_test`, `flutter_lints` ^6.0.0, `fake_async` ^1.3.3, `yaml` ^3.1.4, `core` by git tag `v0.2.0` (the host the tests start), `switchable_state_riverpod` ^0.2.0 |
+  | `auth_microapp` | `flutter` (SDK), `foundations` by git tag `v0.6.0` | `flutter_test`, `flutter_lints` ^6.0.0, `fake_async` ^1.3.3, `yaml` ^3.1.4, `core` by git tag `v0.2.0` (the host the tests start), `switchable_state_riverpod` ^0.2.0, `switchable_state_bloc` ^0.2.0 (the keeper and publisher tests also run on Cubit, R5) |
   | `auth_microapp` example | `auth_microapp` by path (`..`), `core` by git tag `v0.2.0`, `switchable_state_riverpod` ^0.2.0 | `flutter_test`, `flutter_lints` |
   | `core_kit` | `flutter` (SDK), `core` by path (`../..`), `auth_microapp` by git tag `v0.1.0` | `flutter_test`, `flutter_lints`, `fake_async`, `yaml`, `switchable_state_riverpod` |
   | a host that needs sign-in | `core_kit` by git, with `path: packages/core_kit` and a `core_kit-vX.Y.Z` ref, in place of `core` | |
@@ -68,7 +68,7 @@ Every open question in the plan's Technical Context is resolved here. Each entry
 
   | Folder | Holds | May import |
   |--------|-------|------------|
-  | `domain/` | entities (`AuthTokens`, `AuthSession`, `AuthCredentials`, `AuthSessionEndReason`), the `AuthSessionRepository` contract, the `AuthSessionKeeper`, and the use cases | itself, `exceptions/`, `package:foundations/foundations.dart` for `Result`, `UserIdentity`, and `Equatable`, `dart:async` |
+  | `domain/` | entities (`AuthTokens`, `AuthSession`, `AuthCredentials`, `AuthSessionEndReason`), the session events (`events/`), the mappers (`mappers/`, R21), the `AuthSessionRepository` contract, the `AuthSessionKeeper`, and the use cases | itself, `exceptions/`, `package:foundations/foundations.dart` for `Result`, `UserIdentity`, and `Equatable`, `dart:async`; `domain/mappers/` alone also imports `data/models/` |
   | `data/` | the `AuthRemoteDataSource` contract and the demo data source (`data_sources/`), the models `AuthTokenModel`, `AuthUserModel`, and `AuthStoredSessionModel` (`models/`), the local store (`local/`), and the repository implementation (R21) | `domain/`, `exceptions/`, Foundations, `dart:*` |
   | `presentation/` | the sign-in screen and its form state, the API call interceptor, the session publisher, and the sign-out endpoint provider | `domain/`, `exceptions/`, `l10n/`, Foundations, Flutter |
   | `l10n/` | `AuthLocalizations` and its English table (R13) | Flutter |
@@ -76,7 +76,7 @@ Every open question in the plan's Technical Context is resolved here. Each entry
   | `auth_micro_app.dart` | `AuthMicroApp`, the composition root | everything |
 
   - `test/architecture/layer_rules_test.dart` parses every `import` and `export` in `lib/src/**` and fails when:
-    - a `domain/` file imports `data/`, `presentation/`, `l10n/`, `package:flutter/` (other than through Foundations), or any package other than Foundations;
+    - a `domain/` file imports `data/`, `presentation/`, `l10n/`, `package:flutter/` (other than through Foundations), or any package other than Foundations. The one exception: a `domain/mappers/` file may import `data/models/`, and nothing else under `data/`;
     - a `presentation/` file imports anything under `data/`;
     - any file imports `package:core`, `package:core_kit`, or a micro app package (FR-005, FR-007, SC-006).
   - The data source contract, `AuthTokenModel` with `AuthUserModel`, and the demo data source are public, because the host chooses the data source (FR-009). The domain types and `AuthStoredSessionModel` stay internal.
@@ -91,9 +91,9 @@ Every open question in the plan's Technical Context is resolved here. Each entry
 
 - **Decision**:
   - `final class AuthMicroApp implements MicroApp`, constructed by the host before Core starts:
-    - `AuthMicroApp({required AuthRemoteDataSource dataSource, DateTime Function() now = DateTime.now})`;
+    - `AuthMicroApp({required AuthRemoteDataSource dataSource, required StateAdapter stateAdapter, DateTime Function() now = DateTime.now})`. `stateAdapter` is the host's, the one it gives Core; the keeper makes its session state store with it (R5);
     - `static const microAppId = 'auth'` and `static const signInRoutePath = '/auth/sign-in'`.
-  - It builds the long-lived parts in its constructor, so a host can read them before `CoreBootstrap.run`: the session keeper, the publisher's stream, and the API call interceptor. It builds the parts that need the context in `initialize`, which reads `Injector.I.get<MicroAppContext>(instanceName: microAppId)!`.
+  - It builds the long-lived parts in its constructor, so a host can read them before `CoreBootstrap.run`: the session keeper with its session state store, the publisher's stream, and the API call interceptor. It builds the parts that need the context in `initialize`, which reads `Injector.I.get<MicroAppContext>(instanceName: microAppId)!`.
   - The four pieces a host passes to Core, in Flutter and Foundations types only (FR-012):
 
     | Member | Type | Goes to |
@@ -122,18 +122,28 @@ Every open question in the plan's Technical Context is resolved here. Each entry
 - **Decision**:
   - `AuthSessionPublisher` (presentation) builds one `Stream<SessionState>` with `Stream.multi`, held for the life of the `AuthMicroApp` object. Each listen:
     1. waits for the keeper's current restore to complete, because Core subscribes in its startup step 6, before any micro app initializes;
-    2. adds the keeper's current state, `Authenticated(identity)` or `Unauthenticated()`;
-    3. forwards every later change from the keeper's internal broadcast controller, until the listener cancels.
+    2. adds the state held in the keeper's session state store, `Authenticated(identity)` or `Unauthenticated()`;
+    3. forwards every later change of that store, through the store's `listen`, until the listener cancels.
+  - The keeper is split in two (user, 2026-12-16: "Split the keeper"):
+    - **The published state** is `sessionState`, a `StateStore<SessionState>` that the keeper makes with the host's adapter, `stateAdapter.create<SessionState>(const Unauthenticated())`, and owns for the auth micro app's whole life, never closing it. It holds the identity and no token. Only the keeper writes it; auth screens may `watch` or `select` it.
+    - **The tokens and the epoch** stay plain private fields of the keeper: `current`, with the tokens, and `epoch`, which discards late renewals (R8).
+    - `detach` clears `current` without writing the store, so the store keeps `Authenticated` until `publishEnded` writes `Unauthenticated`. `completeRestore` writes the restored state into the store before it completes `restored`.
   - The stream never closes, not even on `dispose`. Core treats the end of the stream as a warning (session rule S5 of spec 003), so closing it would print a spurious warning at every teardown.
   - After `dispose`, the keeper's restore future is replaced by a new, uncompleted one. When Core's startup retry listens again, the listener waits for the next `initialize` to restore, then gets the current state (FR-033, FR-037, US3 scenario 7).
-  - The keeper publishes a state only when it differs from the last one published, and one state per sign-in, sign-out, expiry, and rejection. A renewal publishes nothing, unless its answer brings a changed identity for the same user id (R8).
+  - The keeper publishes a state only when it differs from the one the store holds, which the store's `replace` already ensures, and one state per sign-in, sign-out, expiry, and rejection. A renewal publishes nothing, unless its answer brings a changed identity for the same user id (R8).
   - `Stream.multi` lets two listeners follow it at once. The spec's "one listener at a time" is what Core needs; allowing more costs nothing and keeps tests simple.
 - **Rationale**:
   - Core's retry re-runs startup with the same `CoreConfiguration`, so it listens to the same `Stream` object again. A plain single-subscription controller throws on the second listen.
   - Waiting for the restore makes the first event the restored session, signed out included, which is the contract Core relies on for its 5-second wait.
+  - The session is app state: made at launch and held while the app runs. A store gives it the product's one state contract, and the host's choice of library, without a hand-written broadcast controller.
+  - The tokens stay out of every store. A host's `StateObserver` gets `onChange(state, previous, next)` for every store its scope makes, and with the Cubit adapter each store is a real `Cubit`, which the global `Bloc.observer` sees with its values.
+  - A store's listeners run inside the write on most adapters, and shortly after it on Cubit, through its stream. The order of the states is the same, and the epoch check stays synchronous, so the keeper and publisher tests run on both the Riverpod and the Cubit adapters.
 - **Alternatives considered**:
   - A new `StreamController` per `initialize`, exposed through a getter. Rejected: the host reads `sessionChanges` once, before Core starts, and passes that object.
   - A broadcast stream. Rejected: it doesn't replay the current state to a new listener.
+  - The whole keeper, tokens included, as one store. Rejected: the host's state observers would see the tokens, which never leave the auth micro app (spec 003 R28).
+  - An `AppState` declaration read from the root `StateScope`. Rejected: its store is made on the first read through a `BuildContext`, under the scope Core builds, while the host reads the session stream before `CoreBootstrap.run`, Core subscribes in startup step 6, and the API call interceptor and the use cases run with no context.
+  - The keeper's own broadcast controller, the first design. Replaced on 2026-12-16 by the store, at the user's request.
 
 ## R6. The stored session: one key, versioned JSON
 
@@ -151,7 +161,7 @@ Every open question in the plan's Technical Context is resolved here. Each entry
     }
     ```
 
-  - `AuthStoredSessionModel` is that JSON, with `fromJson` and `toJson`, and `fromEntity` and `toEntity` to and from `AuthSession` (R21). `AuthSessionLocalStore.read()` decodes it: a store that can't be read or a value that isn't a JSON object gives `unreadable`, a `version` other than `1` gives `unknownFormat`, and a `FormatException` from the model, for a missing, empty, or mistyped field, gives `incomplete`. The restore logs that type by name, never with the value (FR-034, US3 scenario 3).
+  - `AuthStoredSessionModel` is that JSON, with `fromJson` and `toJson`, and `AuthStoredSessionMapper` converting it to and from `AuthSession` (R21). `AuthSessionLocalStore.read()` decodes it: a store that can't be read or a value that isn't a JSON object gives `unreadable`, a `version` other than `1` gives `unknownFormat`, and a `FormatException` from the model, for a missing, empty, or mistyped field, gives `incomplete`. The restore logs that type by name, never with the value (FR-034, US3 scenario 3).
   - The keys are snake_case, like the token response. Format `1` hadn't been released when they changed from camelCase on 2026-12-16, so the version stays `1`.
   - Expiries are stored as UTC ISO-8601 instants, computed when the answer arrived (FR-032). The identity keeps only `userId`, `displayName`, and `email`; `phoneNumber` and `customProperties` are never stored or published.
 - **Rationale**:
@@ -342,7 +352,7 @@ Every open question in the plan's Technical Context is resolved here. Each entry
   - `example/` is a Flutter app for Android and iOS, created with `flutter create --platforms=android,ios`. Its `pubspec.yaml` is as in R2.
   - `lib/main.dart`:
     - reads the environment from `--dart-define=AUTH_EXAMPLE_ENVIRONMENT=development|staging|production`, development by default;
-    - creates `AuthMicroApp(dataSource: AuthDemoRemoteDataSource(delay: 800 ms, accessTokenLifetime: 60 s, refreshTokenLifetime: 5 min))`;
+    - creates `AuthMicroApp(dataSource: AuthDemoRemoteDataSource(delay: 800 ms, accessTokenLifetime: 60 s, refreshTokenLifetime: 5 min), stateAdapter: stateAdapter)`, with the same `RiverpodStateAdapter` it gives Core;
     - runs `CoreBootstrap.run` with `CoreHostType.example`. It wires the auth micro app the way `.withAuth()` does: first in `microApps`, its stream and sign-in path, `ExampleAuthLifecycleWatcher.wrapperFor(auth)` first in `appWrappers`, and `ExampleAuthInterceptor(auth.apiCallInterceptor)` last in `apiInterceptors` (FR-047). It passes no telemetry implementations (FR-046).
   - `environmentValues` gives every environment `CoreEnvironmentValues(baseUrl: Uri.parse('https://api.auth-example.invalid'))`. The `.invalid` top-level domain never resolves, so the test call reaches no server and shows a `noConnectivity` exception, after Core has logged the call with its `Authorization` header masked (FR-048, FR-050).
   - `lib/sample/`: `SampleMicroApp` (id `sample`), with one route, `/sample`, that needs sign-in and is the initial location. The screen shows the identity from its session context, sends `GET /me` through its API client and shows the outcome, and signs out by requesting `/auth/v1/sign-out` (FR-048).
@@ -360,7 +370,7 @@ Every open question in the plan's Technical Context is resolved here. Each entry
   - `lib/core_kit.dart` re-exports `package:core/core.dart` and `package:auth_microapp/auth_microapp.dart` unchanged, and exports `CoreKitAuth` and `CoreKitAuthConflictException` (FR-053). Core already re-exports Foundations, so one import gives a host everything.
   - `extension CoreKitAuth on CoreConfiguration` adds `CoreConfiguration withAuth({AuthRemoteDataSource? dataSource})`:
     1. collects the conflicts: `sessionChanges != null`, `signInPath != null`, or a micro app with id `auth`. If there are any, it throws `CoreKitAuthConflictException` naming each one. Calling `.withAuth()` twice is caught by the same rules;
-    2. creates `AuthMicroApp(dataSource: dataSource ?? AuthDemoRemoteDataSource())`;
+    2. creates `AuthMicroApp(dataSource: dataSource ?? AuthDemoRemoteDataSource(), stateAdapter: stateAdapter)`, with the configuration's own state adapter;
     3. returns `copyWith(...)` with:
        - `microApps: [auth, ...microApps]`;
        - `sessionChanges: auth.sessionChanges` and `signInPath: auth.signInPath`;
@@ -386,7 +396,7 @@ Every open question in the plan's Technical Context is resolved here. Each entry
       - `ScriptedRemoteDataSource`, the second, test-only data source of SC-007, scripted per test (answers, delays, failed revocations). The domain and presentation suites run against both it and the demo;
       - the probe micro app, which keeps its context so tests can read the session, request the sign-out endpoint, and send calls through Core.
     - Time comes from a controlled `now` function and `fake_async`.
-    - The suites: `architecture/` (dependencies, layers, no Core import under `lib/`), `domain/`, `data/` (demo, models, local store, repository), `presentation/` (screen tests with the guideline checks and text scale, API call interceptor including concurrency and late renewals, publisher including the re-listen, endpoint), `privacy/` (the SC-005 audit: every recorded output of every journey is searched for the demo passwords and every issued token), and `micro_app/` (the contract: id, keys, routes, delegate, initialize, dispose, initialize again through Core's retry, production refusal, and the expiry check).
+    - The suites: `architecture/` (dependencies, layers, no Core import under `lib/`), `domain/`, `data/` (demo, models, local store, repository), `presentation/` (screen tests with the guideline checks and text scale, API call interceptor including concurrency and late renewals, publisher including the re-listen, endpoint; the keeper and publisher suites run on the Riverpod and the Cubit adapters), `privacy/` (the SC-005 audit: every recorded output of every journey is searched for the demo passwords and every issued token), and `micro_app/` (the contract: id, keys, routes, delegate, initialize, dispose, initialize again through Core's retry, production refusal, and the expiry check).
   - **`core_kit`**: starts the real Core with `.withAuth()` and a sample micro app whose screen needs sign-in. Its stores are in memory, through `overrides`, as in the auth micro app's tests. The suites cover the wiring order, the conflicts, the guard, the session in every micro app, the token on calls (the headers a loopback `HttpServer` receives as the base address, as Core's own API tests do), the lifecycle watcher and the foreground check, sign-out, the refusal in production, and the import check of SC-013. Core's masked call log goes to `dart:developer` through `CoreBootstrap.run`, so Core's own tests prove the masking, and quickstart V7 checks it by hand.
   - **The example**: widget tests start it from `ExampleConfiguration` with the same in-memory overrides, reach the sign-in screen, and check that its wiring matches `.withAuth()`'s order. The device checks (a real keychain, a restart, autofill, a screen reader) are manual steps in [quickstart.md](quickstart.md).
 - **Rationale**: Core exists, and its `overrides` hook is documented for exactly this: a micro app's example project or a host's test. Running on the real Core tests what ships: stores scoped to the declared keys, telemetry tagged with the micro app's id, the router and its guard, inter-module registration, and the retry. Fakes stay only where Core has no public equivalent.
@@ -424,22 +434,28 @@ Every open question in the plan's Technical Context is resolved here. Each entry
   Foundations changes only to deliver Equatable. Core's `lib/`, `pubspec.yaml`, and `test/` don't change between `v0.2.0` and `core_kit-v0.1.0` (FR-066, SC-011).
 - **Rationale**: the container only records which released commits make up the product.
 
-## R21. Entities and models, Equatable through Foundations
+## R21. Entities, models, and mappers, Equatable through Foundations
 
 - **Decision** (user, 2026-12-16, Phase 2 review):
-  - Entities are the bridge between the models that data sources return and the presentation layer. The repository turns every model into an entity, and back, so no model reaches the domain or the presentation layer.
+  - Entities are the bridge between the models that data sources return and the presentation layer. Mappers turn every model into an entity, and back; the repository calls them, so no model reaches the presentation layer.
   - Every data-layer model is named `…Model`, lives in `lib/src/data/models/`, and has `factory X.fromJson(Map<String, Object?>)` and `Map<String, Object?> toJson()`. `fromJson` throws a `FormatException` that names the field, never its value.
     - `AuthTokenModel`, public: an OAuth 2.0 token response, with `access_token`, `expires_in`, `refresh_token`, `refresh_expires_in`, and `user`. The repository maps it to `AuthTokens` and `AuthSession`, because it needs the arrival time and the current session. Its `try` around each data source call turns a throw, including a `FormatException`, into `backendError`.
-    - `AuthUserModel`, public: `user_id`, `display_name`, and `email`, with `toEntity()` to Foundations' `UserIdentity` and `fromEntity`.
-    - `AuthStoredSessionModel`, internal: the stored session (R6), with `toEntity()` to `AuthSession` and `fromEntity`. It replaces `AuthStoredSessionCodec`.
-  - Entities, models, session events, and the auth micro app's exceptions extend `Equatable` and list their fields in `props`. `Equatable` is `@immutable`, so the analyzer rejects a field that isn't final. Every type that holds a token, a password, or personal data keeps its presence-only `toString`, because `Equatable.toString` prints every prop in debug builds.
+    - `AuthUserModel`, public: `user_id`, `display_name`, and `email`.
+    - `AuthStoredSessionModel`, internal: the stored session (R6). It replaces `AuthStoredSessionCodec`.
+  - **Mappers** (user, 2026-12-16, second review: "the fromEntity and toEntity should be in a mapper folder on the domain layer in other to improve separation of concerns"): `lib/src/domain/mappers/` holds `abstract final class`es of static methods, `AuthUserMapper` (`AuthUserModel` ↔ `UserIdentity`) and `AuthStoredSessionMapper` (`AuthStoredSessionModel` ↔ `AuthSession`), each with `toEntity` and `fromEntity`. Models and entities hold no conversion, so neither knows the other. `domain/mappers/` is the one domain folder that may import `data/models/` (R3). The token model's conversion stays in the repository, because it needs the arrival time and the current session.
+  - **Equatable and copies** (same review: "Models don't extends from equatable, only entities and all entities should have a copyWith"): only the entities `AuthCredentials`, `AuthTokens`, and `AuthSession` extend `Equatable`, list their fields in `props`, and have `copyWith`. `Equatable` is `@immutable`, so the analyzer rejects a field that isn't final. Models are plain classes with final fields and no equality. Session events, which move to `domain/events/` because they aren't entities, and the auth micro app's exceptions are plain classes with hand-written `==` and `hashCode`, because tests and `Err` results compare them.
+  - Every type that holds a token, a password, or personal data keeps its presence-only `toString`: `Equatable.toString` prints every prop in debug builds, and a model's description stays as safe.
   - Equatable comes from Foundations: Foundations `v0.6.0` pins `equatable: 3.0.0` exactly and re-exports it unchanged, as it does `switchable_state`. Core `v0.2.0` moves its Foundations pin to `v0.6.0` and changes nothing else. The auth micro app keeps 2 runtime dependencies (FR-005, SC-006).
 - **Rationale**:
   - The user's words: "entities are the bridge between data models (coming from datasources) and the presentation layer. Model should have fromJson y toJson. Entities, extending from equatable o freezed to ensure immutability."
   - The user chose Equatable over freezed, and its re-export from Foundations over a direct dependency.
   - One pinned version reaches every micro app, Core, and every host, which is how Foundations already delivers `switchable_state`.
-  - Hand-written `==` and `hashCode` are gone, and with them the risk of a field left out of one of them.
+  - Entities lose their hand-written `==` and `hashCode`, and with them the risk of a field left out of one of them.
+  - Mappers keep the conversion code in one place per pair, outside both the model and the entity.
 - **Alternatives considered**:
   - freezed with json_serializable. Rejected by the user: it needs code generation, and adds `freezed_annotation` and `json_annotation` at runtime.
   - `equatable` as a direct dependency of `auth_microapp`. Rejected by the user: it would be a third runtime dependency, and each micro app would pin its own version.
   - Keeping the codec, with no stored-session model. Rejected: the stored session is data-layer JSON, so it's a model under the same rule.
+  - `toEntity` and `fromEntity` on the models, as first built. Replaced by the user: the model then imports domain entities.
+  - Mappers in `data/mappers/`, which keeps the domain free of any `data/` import. Rejected by the user in favor of `domain/mappers/`.
+  - Equatable on models, events, and exceptions too, as first built. Replaced by the user: only entities.

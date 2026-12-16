@@ -13,10 +13,14 @@ final class AuthMicroApp implements MicroApp {
   /// Parameters:
   /// * [dataSource] - The backend the auth micro app signs in, renews, and
   ///   revokes through. The host chooses it.
+  /// * [stateAdapter] - The host's state adapter, the one it gives Core. The
+  ///   auth micro app makes its session state store with it, and keeps the
+  ///   tokens out of every store.
   /// * [now] - Optional source of the current time; defaults to
   ///   [DateTime.now]. Tests pass a controlled one.
   AuthMicroApp({
     required AuthRemoteDataSource dataSource,
+    required StateAdapter stateAdapter,
     DateTime Function() now = DateTime.now,
   });
 
@@ -55,10 +59,12 @@ The auth micro app declares no other route. Core's checks pass: the route at `si
 ### Wiring by a host
 
 ```dart
-final auth = AuthMicroApp(dataSource: AuthDemoRemoteDataSource());
+const stateAdapter = RiverpodStateAdapter(); // the host's choice
+final auth = AuthMicroApp(dataSource: AuthDemoRemoteDataSource(), stateAdapter: stateAdapter);
 
 CoreConfiguration(
   // …
+  stateAdapter: stateAdapter,                         // the same adapter
   microApps: [auth, ...others],                       // first
   sessionChanges: auth.sessionChanges,
   signInPath: auth.signInPath,

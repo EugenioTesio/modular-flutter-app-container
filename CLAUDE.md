@@ -113,14 +113,15 @@ final class InMemoryKeyValueStore implements KeyValueStore { … } // belongs in
 
 Entities are the bridge between the models that data sources return and the presentation layer:
 
-- **Models** come from data sources. Each one ends in `Model`, lives in `lib/src/data/models/`, and has `factory X.fromJson(Map<String, Object?>)` and `Map<String, Object?> toJson()`. `fromJson` throws a `FormatException` that names the field, never its value. A model that maps to one entity also has `toEntity()` and `factory X.fromEntity(…)`.
-- **The repository** turns models into entities, and entities into models. No model reaches the domain or the presentation layer.
-- **Entities**, and the other value types (events, models, exceptions), extend `Equatable` and list every field in `props`, so they're immutable and compare by value. `Equatable` comes from Foundations, which re-exports it: never add `equatable` to a micro app's `pubspec.yaml`.
-- `Equatable.toString` prints every prop in debug builds, so a type that holds a token, a password, or personal data overrides `toString` to show only what's present.
+- **Models** come from data sources. Each one ends in `Model`, lives in `lib/src/data/models/`, and has `factory X.fromJson(Map<String, Object?>)` and `Map<String, Object?> toJson()`. `fromJson` throws a `FormatException` that names the field, never its value. Models are plain classes with final fields: no `Equatable`, and no conversion to or from entities.
+- **Mappers** live in `lib/src/domain/mappers/`: one `abstract final class …Mapper` per model, with static `toEntity(model)` and `fromEntity(entity)`. They are the only domain files allowed to import `lib/src/data/models/`, so neither a model nor an entity knows the other.
+- **The repository** calls the mappers. No model reaches the presentation layer.
+- **Entities** extend `Equatable`, list every field in `props`, and have `copyWith`, so they're immutable and compare by value. Only entities extend `Equatable`: events and exceptions that need value equality write `==` and `hashCode`. `Equatable` comes from Foundations, which re-exports it: never add `equatable` to a micro app's `pubspec.yaml`.
+- `Equatable.toString` prints every prop in debug builds, so an entity that holds a token, a password, or personal data overrides `toString` to show only what's present. Models that hold them do the same.
 
 ```dart
 // lib/src/data/models/accounts_balance_model.dart
-final class AccountsBalanceModel extends Equatable {
+final class AccountsBalanceModel {
   const AccountsBalanceModel({required this.accountId, required this.amountCents});
 
   factory AccountsBalanceModel.fromJson(Map<String, Object?> json) => AccountsBalanceModel(
@@ -138,11 +139,31 @@ final class AccountsBalanceModel extends Equatable {
   final int amountCents;
 
   Map<String, Object?> toJson() => {'account_id': accountId, 'amount_cents': amountCents};
+}
 
-  AccountsBalance toEntity() => AccountsBalance(accountId: accountId, amountCents: amountCents);
+// lib/src/domain/entities/accounts_balance.dart
+final class AccountsBalance extends Equatable {
+  const AccountsBalance({required this.accountId, required this.amountCents});
+
+  final String accountId;
+  final int amountCents;
+
+  AccountsBalance copyWith({String? accountId, int? amountCents}) => AccountsBalance(
+    accountId: accountId ?? this.accountId,
+    amountCents: amountCents ?? this.amountCents,
+  );
 
   @override
   List<Object?> get props => [accountId, amountCents];
+}
+
+// lib/src/domain/mappers/accounts_balance_mapper.dart
+abstract final class AccountsBalanceMapper {
+  static AccountsBalance toEntity(AccountsBalanceModel model) =>
+      AccountsBalance(accountId: model.accountId, amountCents: model.amountCents);
+
+  static AccountsBalanceModel fromEntity(AccountsBalance entity) =>
+      AccountsBalanceModel(accountId: entity.accountId, amountCents: entity.amountCents);
 }
 ```
 

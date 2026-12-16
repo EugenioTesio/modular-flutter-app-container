@@ -11,10 +11,10 @@ This contract covers FR-001–FR-009, FR-051–FR-053, FR-062, FR-065, FR-066, a
 | `AuthMicroApp` | `final class implements MicroApp` | The micro app, and the four pieces a host passes to Core | [auth-micro-app.md](auth-micro-app.md) |
 | `AuthApiCallInterceptor` | `abstract interface class` | The interceptor a host runs before each call through Core's API client; implemented internally | [auth-micro-app.md](auth-micro-app.md#the-api-call-interceptor) |
 | `AuthRemoteDataSource` | `abstract interface class` | How the auth micro app signs in, renews, and revokes | [remote-data-source.md](remote-data-source.md) |
-| `AuthTokenModel` | `final class extends Equatable`, with `fromJson` and `toJson` | A successful sign-in or renewal, as an OAuth 2.0 token response | [remote-data-source.md](remote-data-source.md#authtokenmodel) |
-| `AuthUserModel` | `final class extends Equatable`, with `fromJson`, `toJson`, `fromEntity`, and `toEntity` | The user inside a token model | [remote-data-source.md](remote-data-source.md#authusermodel) |
+| `AuthTokenModel` | `final class`, with `fromJson` and `toJson` | A successful sign-in or renewal, as an OAuth 2.0 token response | [remote-data-source.md](remote-data-source.md#authtokenmodel) |
+| `AuthUserModel` | `final class`, with `fromJson` and `toJson` | The user inside a token model | [remote-data-source.md](remote-data-source.md#authusermodel) |
 | `AuthDemoRemoteDataSource` | `final class implements AuthRemoteDataSource` | The demo data source, refused in production | [remote-data-source.md](remote-data-source.md#the-demo-data-source) |
-| `AuthException`, `AuthExceptionType` | `final class extends Equatable implements Exception`, `enum` | Every outcome other than success | [remote-data-source.md](remote-data-source.md#authexception) |
+| `AuthException`, `AuthExceptionType` | `final class implements Exception`, with value equality, `enum` | Every outcome other than success | [remote-data-source.md](remote-data-source.md#authexception) |
 | `AuthDemoDataSourceInProductionException` | `final class implements Exception` | Thrown by `initialize` in production with the demo | [auth-micro-app.md](auth-micro-app.md#initialize-and-dispose) |
 
 The library doesn't re-export Foundations: a host gets Foundations from Core or `core_kit`, and the auth micro app's own files import `package:foundations/foundations.dart`.
@@ -47,7 +47,9 @@ auth-microapp/                          # repository modular-flutter-app-auth-mi
 │   └── src/
 │       ├── auth_micro_app.dart         # composition root
 │       ├── domain/
-│       │   ├── entities/               # auth_credentials, auth_tokens, auth_session, auth_session_end_reason
+│       │   ├── entities/               # auth_credentials, auth_tokens, auth_session (Equatable, copyWith), auth_session_end_reason
+│       │   ├── events/                 # auth_session_event
+│       │   ├── mappers/                # auth_user_mapper, auth_stored_session_mapper (the only domain files that import data/models/)
 │       │   ├── repositories/           # auth_session_repository (contract)
 │       │   ├── auth_session_keeper.dart
 │       │   └── use_cases/              # sign_in, restore_session, renew_tokens, check_expiry, sign_out

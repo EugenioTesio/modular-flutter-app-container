@@ -52,7 +52,7 @@ A real implementation sends its calls through the auth micro app's API client, w
 
 ```dart
 /// Model that a data source returns for a successful sign-in or renewal.
-final class AuthTokenModel extends Equatable {
+final class AuthTokenModel {
   const AuthTokenModel({
     required this.accessToken,
     required this.accessTokenLifetimeSeconds,
@@ -76,10 +76,6 @@ final class AuthTokenModel extends Equatable {
   Map<String, Object?> toJson();
 
   @override
-  List<Object?> get props => [accessToken, accessTokenLifetimeSeconds,
-      refreshToken, refreshTokenLifetimeSeconds, user];
-
-  @override
   String toString() => 'AuthTokenModel(access: present, '
       'refresh: ${refreshToken == null ? 'absent' : 'present'}, '
       'user: ${user == null ? 'absent' : 'present'})';
@@ -92,27 +88,21 @@ Its field rules and JSON keys are in [data-model.md](../data-model.md#token-mode
 
 ```dart
 /// Model of the user a backend signed in, as a data source reads it.
-final class AuthUserModel extends Equatable {
+final class AuthUserModel {
   const AuthUserModel({required this.userId, this.displayName, this.email});
 
   /// Reads user_id, and optionally display_name and email.
   factory AuthUserModel.fromJson(Map<String, Object?> json);
-
-  /// Keeps only the id, the display name, and the email.
-  factory AuthUserModel.fromEntity(UserIdentity identity);
 
   final String userId;
   final String? displayName;
   final String? email;
 
   Map<String, Object?> toJson();
-
-  /// The entity the rest of the app sees.
-  UserIdentity toEntity();
 }
 ```
 
-Its `toString` says only which values are present. Its field rules are in [data-model.md](../data-model.md#user-model-authusermodel-public-fr-023-fr-035).
+Models are plain classes: no equality and no conversion. The internal `AuthUserMapper`, in `domain/mappers/`, turns one into Foundations' `UserIdentity` and back. Its `toString` says only which values are present. Its field rules are in [data-model.md](../data-model.md#user-model-authusermodel-public-fr-023-fr-035).
 
 ## `AuthException`
 
@@ -122,13 +112,17 @@ enum AuthExceptionType { invalidCredentials, accountLocked, unreachable, tokenRe
 
 /// Exception returned when the backend doesn't sign the user in, renew the
 /// tokens, or revoke them.
-final class AuthException extends Equatable implements Exception {
+final class AuthException implements Exception {
   const AuthException({required this.type, this.apiException});
   final AuthExceptionType type;
   final ApiException? apiException;
 
   @override
-  List<Object?> get props => [type, apiException];
+  bool operator ==(Object other) =>
+      other is AuthException && other.type == type && other.apiException == apiException;
+
+  @override
+  int get hashCode => Object.hash(type, apiException);
 }
 ```
 

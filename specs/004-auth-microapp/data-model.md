@@ -4,10 +4,10 @@ The auth micro app keeps one piece of data: the stored session, in its secure st
 
 ## Shared rules
 
-- **Immutability**: entities, models, session events, and the auth micro app's exceptions are `final class`es that extend `Equatable`, re-exported by Foundations `v0.6.0`, and list their fields in `props`. `Equatable` is `@immutable`, so every field is final, and equality is by value. `AuthMicroApp`, the session keeper, and the use cases hold state on purpose ([research R21](research.md#r21-entities-and-models-equatable-through-foundations)).
-- **Entities and models**: entities are the bridge between the models that data sources return and the presentation layer. Every data-layer model is named `…Model`, lives in `data/models/`, and has `fromJson` and `toJson`. The repository turns models into entities, and back, so no model reaches the domain or the presentation layer.
+- **Immutability**: the entities `AuthCredentials`, `AuthTokens`, and `AuthSession` are `final class`es that extend `Equatable`, re-exported by Foundations `v0.6.0`, list their fields in `props`, and have `copyWith`. `Equatable` is `@immutable`, so every field is final, and equality is by value. Models are plain `final class`es with final fields and no equality. Session events (`domain/events/`) and the auth micro app's exceptions are plain `final class`es with final fields and hand-written `==` and `hashCode`. `AuthMicroApp`, the session keeper, and the use cases hold state on purpose ([research R21](research.md#r21-entities-models-and-mappers-equatable-through-foundations)).
+- **Entities and models**: entities are the bridge between the models that data sources return and the presentation layer. Every data-layer model is named `…Model`, lives in `data/models/`, and has `fromJson` and `toJson`. Mappers in `domain/mappers/` (`AuthUserMapper`, `AuthStoredSessionMapper`) turn models into entities, and back, with `toEntity` and `fromEntity`; the repository calls them, so no model reaches the presentation layer.
 - **Exceptions**: every error type is named `…Exception`, `implements Exception`, and lives in `lib/src/exceptions/`, one file each. Data sources and use cases return `AuthException` in an `Err`. Only wiring mistakes throw: `AuthDemoDataSourceInProductionException` and `CoreKitAuthConflictException` ([research R14](research.md#r14-exceptions-and-names)).
-- **No secrets in text**: every type that holds a password, a token, or personal data overrides `toString` to show only whether it's present, since `Equatable.toString` prints every prop in debug builds. No type puts a password, a token, or the username in a log, an event, a report, a state, or a message (FR-058, FR-061).
+- **No secrets in text**: every type that holds a password, a token, or personal data overrides `toString` to show only whether it's present, since `Equatable.toString` prints every prop in debug builds, and models keep the same presence-only description. No type puts a password, a token, or the username in a log, an event, a report, a state, or a message (FR-058, FR-061).
 - **Time**: every expiry is an absolute UTC instant, computed as `now() + lifetime` when the answer arrives, never read from a token (FR-032, [research R7](research.md#r7-time-expiry-and-the-renewal-margin)).
 
 ## Domain
@@ -49,15 +49,15 @@ Derived rules, with `now()` from [research R7](research.md#r7-time-expiry-and-th
 
 ### Session keeper (`AuthSessionKeeper`, internal; FR-033, FR-037, FR-039, FR-043)
 
-The one in-memory holder of the session, created in `AuthMicroApp`'s constructor and kept for its whole life.
+The one in-memory holder of the session, created in `AuthMicroApp`'s constructor and kept for its whole life. It's split in two ([research R5](research.md#r5-the-session-stream-replay-on-listen-wait-for-the-restore-never-close)): the published state is a `switchable_state` store made with the host's adapter, and the tokens and the epoch stay plain private fields, out of reach of the host's state observers.
 
 | Field | Type | Rules |
 |-------|------|-------|
-| `current` | `AuthSession?` | `null` when signed out. |
+| `sessionState` | `StateStore<SessionState>` | Made with the host's `StateAdapter`, starting at `Unauthenticated()`. Holds the published state: the identity, never a token. Only the keeper writes it; `replace` skips a state equal to the one held. Never closed. |
+| `current` | `AuthSession?` | Private, with the tokens. `null` when signed out. |
 | `epoch` | `int` | Starts at 0. Incremented on every sign-in and every end of session. A renewal is valid only under the epoch it started in. |
 | `restored` | `Future<void>` | Completes when `initialize` has restored the session. A new, uncompleted future replaces it on `dispose`. |
-| `changes` | broadcast `Stream<SessionState>` | Internal. One state per change that the publisher forwards. Never closed. |
-| `lastPublished` | `SessionState?` | A state equal to it is not published again. |
+| `events` | broadcast `Stream<AuthSessionEvent>` | The events the telemetry records. Never closed. |
 
 ### Session states published
 
@@ -96,7 +96,7 @@ What a data source gives for a successful sign-in or renewal. Its JSON is an OAu
 
 ### User model (`AuthUserModel`, public; FR-023, FR-035)
 
-The user a backend signed in. `toEntity()` gives Foundations' `UserIdentity`, and `AuthUserModel.fromEntity` takes one, dropping its phone number and custom properties.
+The user a backend signed in. `AuthUserMapper.toEntity` gives Foundations' `UserIdentity`, and `AuthUserMapper.fromEntity` takes one, dropping its phone number and custom properties.
 
 | Field | JSON key | Type | Rules |
 |-------|----------|------|-------|
@@ -113,7 +113,7 @@ The user a backend signed in. `toEntity()` gives Foundations' `UserIdentity`, an
 
 ### Stored session (key `auth.session`; FR-032, FR-034, FR-036)
 
-One JSON value in the auth micro app's secure store, the only key in its `storedKeys`: the internal `AuthStoredSessionModel`, with `toEntity()` to `AuthSession` and `AuthStoredSessionModel.fromEntity`. The format is in [research R6](research.md#r6-the-stored-session-one-key-versioned-json).
+One JSON value in the auth micro app's secure store, the only key in its `storedKeys`: the internal `AuthStoredSessionModel`, which `AuthStoredSessionMapper` converts to and from `AuthSession`. The format is in [research R6](research.md#r6-the-stored-session-one-key-versioned-json).
 
 | JSON key | JSON type | Rules |
 |----------|-----------|-------|

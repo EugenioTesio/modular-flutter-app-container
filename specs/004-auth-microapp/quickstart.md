@@ -44,7 +44,7 @@ cd core/packages/core_kit && flutter test test/architecture
 
 **Expect**:
 - `auth_microapp` has exactly 2 runtime dependencies, `flutter` and `foundations` at `v0.6.0`, and 0 files under `lib/` that import Core, `core_kit`, or another micro app. Core appears only under `dev_dependencies`.
-- The layer rules of [research R3](research.md#r3-clean-architecture-layout-and-the-test-that-enforces-it) hold: the domain imports only itself, `exceptions/`, and Foundations; the presentation layer imports nothing under `data/`.
+- The layer rules of [research R3](research.md#r3-clean-architecture-layout-and-the-test-that-enforces-it) hold: the domain imports only itself, `exceptions/`, and Foundations, except `domain/mappers/`, which also imports `data/models/`; the presentation layer imports nothing under `data/`.
 - `core_kit` depends at runtime only on `flutter`, `core` by the path `../..`, and `auth_microapp` at `v0.1.0`.
 
 ## V3. Static quality and documentation (FR-062, SC-009)
