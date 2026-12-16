@@ -1,0 +1,131 @@
+# Contract: Public Surface and Dependencies
+
+This contract covers FR-001–FR-009, FR-051–FR-053, FR-062, FR-065, FR-066, and SC-006, SC-011, and SC-013. It lists what each package exports and what it may depend on. Everything not listed is internal, under `lib/src/`.
+
+## `auth_microapp`
+
+### Exports (`lib/auth_microapp.dart`)
+
+| Type | Declaration | Role | Contract |
+|------|---------------------|------|----------|
+| `AuthMicroApp` | `final class implements MicroApp` | The micro app, and the four pieces a host passes to Core | [auth-micro-app.md](auth-micro-app.md) |
+| `AuthApiCallInterceptor` | `abstract interface class` | The interceptor a host runs before each call through Core's API client; implemented internally | [auth-micro-app.md](auth-micro-app.md#the-api-call-interceptor) |
+| `AuthBackendDataSource` | `abstract interface class` | How the auth micro app signs in, renews, and revokes | [backend-data-source.md](backend-data-source.md) |
+| `AuthTokenGrant` | `@immutable final class` | A successful sign-in or renewal | [backend-data-source.md](backend-data-source.md#authtokengrant) |
+| `AuthDemoBackendDataSource` | `final class implements AuthBackendDataSource` | The demo data source, refused in production | [backend-data-source.md](backend-data-source.md#the-demo-data-source) |
+| `AuthException`, `AuthExceptionType` | `@immutable final class implements Exception`, `enum` | Every outcome other than success | [backend-data-source.md](backend-data-source.md#authexception) |
+| `AuthDemoDataSourceInProductionException` | `final class implements Exception` | Thrown by `initialize` in production with the demo | [auth-micro-app.md](auth-micro-app.md#initialize-and-dispose) |
+
+The library doesn't re-export Foundations: a host gets Foundations from Core or `core_kit`, and the auth micro app's own files import `package:foundations/foundations.dart`.
+
+### Dependencies (`pubspec.yaml`)
+
+| Section | Package | Constraint | Why |
+|---------|---------|------------|-----|
+| runtime | `flutter` | SDK | widgets |
+| runtime | `foundations` | git, tag `v0.5.0` | contracts, Design System, `switchable_state` |
+| dev | `flutter_test` | SDK | tests |
+| dev | `flutter_lints` | ^6.0.0 | lints |
+| dev | `fake_async` | ^1.3.3 | delays and timers in tests |
+| dev | `yaml` | ^3.1.4 | the dependency check reads `pubspec.yaml` |
+| dev | `core` | git, tag `v0.1.0` | the host the tests start; no file under `lib/` imports it |
+| dev | `switchable_state_riverpod` | ^0.2.0 | the adapter the screen tests run on |
+
+`test/architecture/dependency_rules_test.dart` fails when `dependencies` holds anything but `flutter` and `foundations` (Core under `dev_dependencies` is allowed), or when a file under `lib/` imports `package:core`, `package:core_kit`, or another micro app (FR-005, SC-006). `test/architecture/layer_rules_test.dart` checks the layers of [research R3](../research.md#r3-clean-architecture-layout-and-the-test-that-enforces-it).
+
+### Layout
+
+```text
+auth-microapp/                          # repository modular-flutter-app-auth-microapp
+├── pubspec.yaml                        # name: auth_microapp, version 0.1.0, publish_to: none
+├── analysis_options.yaml               # Core's rules
+├── README.md  CHANGELOG.md  CLAUDE.md  .gitignore
+├── .github/pull_request_template.md
+├── lib/
+│   ├── auth_microapp.dart              # the exports above
+│   └── src/
+│       ├── auth_micro_app.dart         # composition root
+│       ├── domain/
+│       │   ├── entities/               # auth_credentials, auth_tokens, auth_session, auth_session_end_reason
+│       │   ├── repositories/           # auth_session_repository (contract)
+│       │   ├── auth_session_keeper.dart
+│       │   └── use_cases/              # sign_in, restore_session, renew_tokens, check_expiry, sign_out
+│       ├── data/
+│       │   ├── data_sources/           # auth_backend_data_source (contract), auth_token_grant,
+│       │   │                           #   auth_demo_backend_data_source
+│       │   ├── local/                  # auth_session_local_store, auth_stored_session_codec
+│       │   └── repositories/           # auth_session_repository_impl
+│       ├── presentation/
+│       │   ├── sign_in/                # auth_sign_in_screen, auth_sign_in_form_state, auth_sign_in_controller
+│       │   ├── api/                    # auth_api_call_interceptor
+│       │   ├── session/                # auth_session_publisher
+│       │   ├── inter_module/           # auth_sign_out_endpoint_provider
+│       │   └── analytics/              # auth_analytics_events
+│       ├── l10n/                       # auth_localizations, auth_localizations_en
+│       └── exceptions/                 # auth_exception, auth_demo_data_source_in_production_exception
+├── test/                               # mirrors lib/src/, plus architecture/, privacy/, micro_app/, support/ (the real Core as host)
+└── example/                            # see example-host.md
+```
+
+## `core_kit`
+
+### Exports (`lib/core_kit.dart`)
+
+```dart
+export 'package:core/core.dart';                        // Core, and through it Foundations
+export 'package:auth_microapp/auth_microapp.dart';      // the auth micro app's public surface
+export 'src/core_kit_auth.dart';                        // extension CoreKitAuth on CoreConfiguration
+export 'src/exceptions/core_kit_auth_conflict_exception.dart';
+```
+
+| Type | Role | Contract |
+|------|------|----------|
+| `CoreKitAuth` | `extension on CoreConfiguration` with `withAuth({AuthBackendDataSource? dataSource})` | [core-kit.md](core-kit.md) |
+| `CoreKitAuthConflictException`, `CoreKitAuthConflictType` | Thrown by `.withAuth()` on a conflicting configuration | [core-kit.md](core-kit.md#conflicts) |
+
+`CoreKitAuthInterceptor` and `CoreKitAuthLifecycleWatcher` stay internal.
+
+### Dependencies (`pubspec.yaml`)
+
+| Section | Package | Constraint |
+|---------|---------|------------|
+| runtime | `flutter` | SDK |
+| runtime | `core` | path `../..`: the Core of the same commit, beside `core_kit` in Core's repository |
+| runtime | `auth_microapp` | git, tag `v0.1.0` (a git-ignored `pubspec_overrides.yaml` points to `../../../auth-microapp` until the tag exists) |
+| dev | `flutter_test`, `flutter_lints` ^6.0.0, `fake_async` ^1.3.3, `yaml` ^3.1.4 | |
+| dev | `switchable_state_riverpod` ^0.2.0 | the adapter the tests start Core with |
+
+`test/architecture/dependency_rules_test.dart` fails on any other runtime dependency, or when `core` isn't the path `../..` (FR-052).
+
+A host depends on `core_kit` in place of `core`, never on both ([core-kit.md](core-kit.md#a-hosts-dependency), FR-053).
+
+### Layout
+
+```text
+core/packages/core_kit/                 # in Core's repository, modular-flutter-app-core; tags core_kit-vX.Y.Z
+├── pubspec.yaml                        # name: core_kit, version 0.1.0, publish_to: none
+├── analysis_options.yaml  README.md  CHANGELOG.md  CLAUDE.md
+├── lib/
+│   ├── core_kit.dart
+│   └── src/
+│       ├── core_kit_auth.dart          # the extension
+│       ├── core_kit_auth_interceptor.dart
+│       ├── core_kit_auth_lifecycle_watcher.dart
+│       └── exceptions/core_kit_auth_conflict_exception.dart
+└── test/
+    ├── architecture/                   # dependency rules; the sample host's single import (SC-013)
+    ├── lifecycle/                      # the lifecycle watcher
+    ├── with_auth/                      # wiring order, conflicts, demo by default
+    ├── integration/                    # Core started with .withAuth(): guard, session, token, resume, sign-out,
+    │                                   #   production refusal, retry
+    └── support/                        # sample_host_startup.dart, sample micro apps, in-memory store
+                                        #   (the loopback server is Core's own test/support file, by relative import)
+```
+
+## Unchanged
+
+Foundations `v0.5.0` and Core's package at `v0.1.0` are used as released (FR-066, SC-011):
+- Core's `lib/`, `pubspec.yaml`, and `test/` don't change, and Core gets no new `vX.Y.Z` tag;
+- Core's repository gains `packages/core_kit/`, `packages/**` in its `analysis_options.yaml` excludes, and a `README.md` section that points hosts to `core_kit`.
+
+The container's `foundations` pointer doesn't move. Its `core` pointer moves to `core_kit-v0.1.0`.
