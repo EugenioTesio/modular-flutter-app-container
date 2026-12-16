@@ -26,3 +26,7 @@
 	path = foundations
 	url = https://github.com/EugenioTesio/modular-flutter-app-foundations.git
 	branch = main
+[submodule "auth-microapp"]
+	path = auth-microapp
+	url = https://github.com/EugenioTesio/modular-flutter-app-auth-microapp.git
+	branch = main
