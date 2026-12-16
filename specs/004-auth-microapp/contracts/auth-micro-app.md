@@ -16,7 +16,7 @@ final class AuthMicroApp implements MicroApp {
   /// * [now] - Optional source of the current time; defaults to
   ///   [DateTime.now]. Tests pass a controlled one.
   AuthMicroApp({
-    required AuthBackendDataSource dataSource,
+    required AuthRemoteDataSource dataSource,
     DateTime Function() now = DateTime.now,
   });
 
@@ -55,7 +55,7 @@ The auth micro app declares no other route. Core's checks pass: the route at `si
 ### Wiring by a host
 
 ```dart
-final auth = AuthMicroApp(dataSource: AuthDemoBackendDataSource());
+final auth = AuthMicroApp(dataSource: AuthDemoRemoteDataSource());
 
 CoreConfiguration(
   // …
@@ -74,7 +74,7 @@ CoreConfiguration(
 | # | Rule | Requirement |
 |---|------|-------------|
 | L1 | `initialize` reads its context as `Injector.I.get<MicroAppContext>(instanceName: 'auth')!`, and uses only its capabilities: the secure store, the logger, analytics, the crash reporter, app information, and, for a real data source, the API client. | FR-006 |
-| L2 | When `appInfo.environment` is `production` and the data source is an `AuthDemoBackendDataSource`, `initialize` throws `AuthDemoDataSourceInProductionException` before anything else. Core's startup stops, and its "startup failed" screen shows the exception's message in non-release builds. | FR-031, US1 scenario 5, US6 scenario 5 |
+| L2 | When `appInfo.environment` is `production` and the data source is an `AuthDemoRemoteDataSource`, `initialize` throws `AuthDemoDataSourceInProductionException` before anything else. Core's startup stops, and its "startup failed" screen shows the exception's message in non-release builds. | FR-031, US1 scenario 5, US6 scenario 5 |
 | L3 | `initialize` restores the session from the secure store only, with no network call, and completes the keeper's restore. The first state reaches the listener within 1 second of `initialize` starting. | FR-034, SC-004 |
 | L4 | A restore that finds an unreadable, incomplete, or unknown-format value, or an expired refresh token, deletes it, starts signed out, and logs a warning that names the cause without any value. | FR-034, US3 scenarios 2–3 |
 | L5 | `dispose` cancels pending work, drops the context, and resets the keeper's restore. It doesn't close `sessionChanges`. | FR-037 |

@@ -44,7 +44,7 @@ description: "Task list for the auth micro app, its Core example, and core_kit"
       testWidgets('When the user submits with both fields empty, '
           'Then nothing is sent and each field shows its message', (tester) async {
         // Given
-        final source = ScriptedBackendDataSource();
+        final source = ScriptedRemoteDataSource();
         await AuthTestHost.start(tester, dataSource: source); // Core's guard opens the sign-in screen
         // When
         await tester.tap(find.text('Sign in').last);
@@ -73,7 +73,7 @@ FR-007 limits the domain to itself and Foundations' value types, so it can't log
 | `AuthSessionTelemetry` | presentation | Turns those events into the logs and analytics of [research R15](research.md#r15-privacy-logs-and-analytics). |
 | `AuthEndSessionUseCase` | domain | One end-of-session path for sign-out, expiry, and rejection: advance the epoch, delete, publish. |
 | `AuthRenewalOutcome` (sealed) | domain | Separates a discarded late renewal (C8) from a rejection (C9), so a late answer never ends the next user's session. |
-| `AuthStoredSessionException`, `AuthStoredSessionExceptionType` | exceptions | The codec's `unreadable`, `incomplete`, and `unknownFormat` ([research R6](research.md#r6-the-stored-session-one-key-versioned-json)). |
+| `AuthStoredSessionException`, `AuthStoredSessionExceptionType` | exceptions | The local store's `unreadable`, `incomplete`, and `unknownFormat` ([research R6](research.md#r6-the-stored-session-one-key-versioned-json)). |
 | `AuthApiCallInterceptorImpl` | presentation | The rules behind the public `AuthApiCallInterceptor`, which is an `abstract interface class`, so the public API names no internal type ([contracts/auth-micro-app.md](contracts/auth-micro-app.md#the-api-call-interceptor)). |
 | `ExampleConfiguration` | example | Builds the example's `CoreConfiguration`, so `main.dart` and the tests share it. |
 
@@ -115,7 +115,7 @@ FR-007 limits the domain to itself and Foundations' value types, so it can't log
   git -C auth-microapp switch -c 004-auth-microapp
   ```
 
-- [X] T004 Write `auth-microapp/pubspec.yaml`, with 2 runtime dependencies, Core as a development dependency only, and no `intl`, `clock`, or `flutter_localizations` ([research R2](research.md#r2-dependencies-and-developing-before-the-tags-exist), FR-005). Core `v0.1.0` pins Foundations `v0.5.0` too, so one copy resolves:
+- [X] T004 Write `auth-microapp/pubspec.yaml`, with 2 runtime dependencies, Core as a development dependency only, and no `intl`, `clock`, or `flutter_localizations` ([research R2](research.md#r2-dependencies-and-developing-before-the-tags-exist), FR-005). Core `v0.2.0` pins Foundations `v0.6.0` too, so one copy resolves. Both were `v0.1.0` and `v0.5.0` until T034a and T034b moved them:
 
   ```yaml
   name: auth_microapp
@@ -133,13 +133,13 @@ FR-007 limits the domain to itself and Foundations' value types, so it can't log
     foundations:
       git:
         url: https://github.com/EugenioTesio/modular-flutter-app-foundations.git
-        ref: v0.5.0
+        ref: v0.6.0
 
   dev_dependencies:
     core: # the host the tests start; no file under lib/ imports it
       git:
         url: https://github.com/EugenioTesio/modular-flutter-app-core.git
-        ref: v0.1.0
+        ref: v0.2.0
     fake_async: ^1.3.3
     flutter_lints: ^6.0.0
     flutter_test:
@@ -158,7 +158,7 @@ FR-007 limits the domain to itself and Foundations' value types, so it can't log
     core:
       git:
         url: https://github.com/EugenioTesio/modular-flutter-app-core.git
-        ref: v0.1.0
+        ref: v0.2.0
     flutter:
       sdk: flutter
     switchable_state_riverpod: ^0.2.0
@@ -204,13 +204,13 @@ FR-007 limits the domain to itself and Foundations' value types, so it can't log
 
 ### Types and contracts
 
-- [ ] T007 [P] Create `AuthException` and `AuthExceptionType` in `auth-microapp/lib/src/exceptions/auth_exception.dart`:
+- [X] T007 [P] Create `AuthException` and `AuthExceptionType` in `auth-microapp/lib/src/exceptions/auth_exception.dart`:
   - the fields are those of data-model.md `AuthException.type` and `AuthException.apiException`;
-  - it is `@immutable`, with value equality;
-  - `toString` names only the type, and the `ApiException`'s type when there is one ([contracts/backend-data-source.md](contracts/backend-data-source.md#authexception)).
-- [ ] T008 [P] Create the internal `AuthStoredSessionException` and `AuthStoredSessionExceptionType { unreadable, incomplete, unknownFormat }` in `auth-microapp/lib/src/exceptions/auth_stored_session_exception.dart`. Its `toString` names the type only, never the stored value.
-- [ ] T009 [P] Create `AuthCredentials` in `auth-microapp/lib/src/domain/entities/auth_credentials.dart`, following data-model.md `AuthCredentials.username` and `AuthCredentials.password`. Its `toString` is `AuthCredentials(username: present, password: present)`.
-- [ ] T010 [P] Create `AuthTokens` in `auth-microapp/lib/src/domain/entities/auth_tokens.dart`. It follows data-model.md `AuthTokens.accessToken`, `AuthTokens.accessTokenExpiresAt`, `AuthTokens.refreshToken`, and `AuthTokens.refreshTokenExpiresAt`, and their derived rules:
+  - it extends `Equatable`, with `props` of both fields (T034c);
+  - `toString` names only the type, and the `ApiException`'s type when there is one ([contracts/remote-data-source.md](contracts/remote-data-source.md#authexception)).
+- [X] T008 [P] Create the internal `AuthStoredSessionException` and `AuthStoredSessionExceptionType { unreadable, incomplete, unknownFormat }` in `auth-microapp/lib/src/exceptions/auth_stored_session_exception.dart`. Its `toString` names the type only, never the stored value.
+- [X] T009 [P] Create `AuthCredentials` in `auth-microapp/lib/src/domain/entities/auth_credentials.dart`, following data-model.md `AuthCredentials.username` and `AuthCredentials.password`. Its `toString` is `AuthCredentials(username: present, password: present)`.
+- [X] T010 [P] Create `AuthTokens` in `auth-microapp/lib/src/domain/entities/auth_tokens.dart`. It follows data-model.md `AuthTokens.accessToken`, `AuthTokens.accessTokenExpiresAt`, `AuthTokens.refreshToken`, and `AuthTokens.refreshTokenExpiresAt`, and their derived rules:
 
   ```dart
   /// Time before expiry within which the access token is renewed.
@@ -226,15 +226,14 @@ FR-007 limits the domain to itself and Foundations' value types, so it can't log
   String toString() => 'AuthTokens(access: present, refresh: present)';
   ```
 
-- [ ] T011 [P] Create two files after T010:
+- [X] T011 [P] Create two files after T010:
   - `AuthSession` in `auth-microapp/lib/src/domain/entities/auth_session.dart`, following data-model.md `AuthSession.tokens` and `AuthSession.identity`. It keeps only `userId`, `displayName`, and `email` of the identity, and its `toString` shows presence only.
   - `AuthSessionEndReason { signedOut, expired, rejected }` in `auth-microapp/lib/src/domain/entities/auth_session_end_reason.dart`, with the values of data-model.md `AuthSessionEndReason`.
-- [ ] T012 [P] Create the public `AuthBackendDataSource` in `auth-microapp/lib/src/data/data_sources/auth_backend_data_source.dart` and `AuthTokenGrant` in `auth-microapp/lib/src/data/data_sources/auth_token_grant.dart` (after T007). Use the signatures, rules D1–D8, and `toString` of [contracts/backend-data-source.md](contracts/backend-data-source.md), and the fields of data-model.md `AuthTokenGrant.accessToken`, `AuthTokenGrant.accessTokenLifetimeSeconds`, `AuthTokenGrant.refreshToken`, `AuthTokenGrant.refreshTokenLifetimeSeconds`, and `AuthTokenGrant.identity`. Their validation is in T030.
-- [ ] T013 [P] Create the internal sealed `AuthSessionEvent` in `auth-microapp/lib/src/domain/entities/auth_session_event.dart` (after T007 and T011):
+- [X] T012 [P] Create the public `AuthRemoteDataSource` in `auth-microapp/lib/src/data/data_sources/auth_remote_data_source.dart` and `AuthTokenModel` in `auth-microapp/lib/src/data/models/auth_token_model.dart` (after T007). Use the signatures, rules D1–D8, and `toString` of [contracts/remote-data-source.md](contracts/remote-data-source.md), and the fields of data-model.md `AuthTokenModel.accessToken`, `AuthTokenModel.accessTokenLifetimeSeconds`, `AuthTokenModel.refreshToken`, `AuthTokenModel.refreshTokenLifetimeSeconds`, and `AuthTokenModel.user`. Their validation is in T030; `fromJson`, `toJson`, and `AuthUserModel` came in T034c.
+- [X] T013 [P] Create the internal sealed `AuthSessionEvent` in `auth-microapp/lib/src/domain/entities/auth_session_event.dart` (after T007 and T011):
 
   ```dart
-  @immutable
-  sealed class AuthSessionEvent { const AuthSessionEvent(); }
+  sealed class AuthSessionEvent extends Equatable { const AuthSessionEvent(); } // each variant lists its field in props (T034c)
   final class AuthSessionRestoredEvent extends AuthSessionEvent { const AuthSessionRestoredEvent({required this.signedIn}); final bool signedIn; }
   final class AuthSignedInEvent extends AuthSessionEvent { const AuthSignedInEvent(); }
   final class AuthSignInExceptionEvent extends AuthSessionEvent { const AuthSignInExceptionEvent(this.type); final AuthExceptionType type; }
@@ -243,7 +242,7 @@ FR-007 limits the domain to itself and Foundations' value types, so it can't log
   final class AuthSessionEndedEvent extends AuthSessionEvent { const AuthSessionEndedEvent(this.reason); final AuthSessionEndReason reason; }
   ```
 
-- [ ] T014 [P] Create the domain's port `AuthSessionRepository` in `auth-microapp/lib/src/domain/repositories/auth_session_repository.dart` (after T007, T009, and T011):
+- [X] T014 [P] Create the domain's port `AuthSessionRepository` in `auth-microapp/lib/src/domain/repositories/auth_session_repository.dart` (after T007, T009, and T011):
 
   ```dart
   /// Contract through which the domain reaches the backend and the stored session.
@@ -270,39 +269,39 @@ FR-007 limits the domain to itself and Foundations' value types, so it can't log
   }
   ```
 
-- [ ] T015 [P] Create `ScriptedBackendDataSource` in `auth-microapp/test/support/scripted_backend_data_source.dart` (after T012). It is the second, test-only implementation for SC-007:
+- [X] T015 [P] Create `ScriptedRemoteDataSource` in `auth-microapp/test/support/scripted_remote_data_source.dart` (after T012). It is the second, test-only implementation for SC-007:
   - answers are scripted per call, including a `Completer` for answers that a test releases later, and a revocation that never completes;
   - it records `signInCalls`, `renewCalls`, and `revokeCalls`;
   - it can throw on demand, so D1 can be tested.
 
 ### Tests for the foundation (write first, see them fail)
 
-- [ ] T016 [P] `auth-microapp/test/domain/auth_session_keeper_test.dart`: the epoch rises on every `begin` and `detach`, a state equal to the last one is never published, `restored` completes on `completeRestore` and is replaced on `resetRestore`, and `changes` and `events` never close.
-- [ ] T017 [P] `auth-microapp/test/data/local/auth_stored_session_codec_test.dart`: an encode and decode round trip in UTC; non-JSON gives `unreadable`; a missing or mistyped field gives `incomplete`; `version` 2 gives `unknownFormat`; `phoneNumber` and `customProperties` are never written.
-- [ ] T018 [P] `auth-microapp/test/data/local/auth_session_local_store_test.dart`: reads, writes, and deletes only the key `auth.session`, and passes on the store's `StorageException`.
-- [ ] T019 [P] `auth-microapp/test/data/data_sources/auth_demo_backend_data_source_test.dart` covers rules DM1–DM7 ([contracts/backend-data-source.md](contracts/backend-data-source.md#behavior)):
+- [X] T016 [P] `auth-microapp/test/domain/auth_session_keeper_test.dart`: the epoch rises on every `begin` and `detach`, a state equal to the last one is never published, `restored` completes on `completeRestore` and is replaced on `resetRestore`, and `changes` and `events` never close.
+- [X] T017 [P] Stored-session tests (the codec's test until T034c split it): `auth-microapp/test/data/models/auth_stored_session_model_test.dart` has the round trip through JSON in UTC, a missing, empty, or mistyped field giving a `FormatException` with no value in it, and `phoneNumber` and `customProperties` never written; `auth-microapp/test/data/local/auth_session_local_store_test.dart` has non-JSON giving `unreadable`, `version` 2 giving `unknownFormat`, and a missing field giving `incomplete`.
+- [X] T018 [P] `auth-microapp/test/data/local/auth_session_local_store_test.dart`: reads, writes, and deletes only the key `auth.session`; a failed read gives `unreadable`, and a failed write or delete passes on the store's `StorageException`.
+- [X] T019 [P] `auth-microapp/test/data/data_sources/auth_demo_remote_data_source_test.dart` covers rules DM1–DM7 ([contracts/remote-data-source.md](contracts/remote-data-source.md#behavior)):
   - both accounts, the three outcome usernames, and wrong credentials;
   - the token formats, and that tokens contain no user id, name, or email;
   - renewal across a "restart" (a new instance), rotation, and the old token retired;
   - expired, malformed, retired, and revoked tokens rejected;
   - the delay, under `fake_async`.
-- [ ] T020 [P] `auth-microapp/test/data/repositories/auth_session_repository_impl_test.dart`, with `AuthTestStore` and Core's `CoreAppLogger` and `CoreCrashReporter`, whose `entries` and `reports` it reads, covers:
+- [X] T020 [P] `auth-microapp/test/data/repositories/auth_session_repository_impl_test.dart`, with `AuthTestStore` and Core's `CoreAppLogger` and `CoreCrashReporter`, whose `entries` and `reports` it reads, covers:
   - expiries computed from lifetimes when the answer arrives;
-  - an invalid grant or a throwing data source gives `backendError` (D1);
+  - an invalid token model or a throwing data source gives `backendError` (D1);
   - restore discards the stored session with a warning naming the cause, for each of `unreadable`, `incomplete`, `unknownFormat`, and `expired`;
   - save warns and records a handled error with the reason `auth session not stored` (FR-036);
   - delete and revoke warn by type only.
-- [ ] T021 [P] `auth-microapp/test/domain/use_cases/end_session_test.dart`: for each reason, the epoch advances before the delete, `Unauthenticated()` is published after the delete, `AuthSessionEndedEvent(reason)` is recorded, and a second call while signed out does nothing and returns `null`.
-- [ ] T022 [P] `auth-microapp/test/presentation/session/auth_session_publisher_test.dart` covers rules SS1, SS2, SS4, and SS5 ([contracts/auth-micro-app.md](contracts/auth-micro-app.md#the-session-stream)):
+- [X] T021 [P] `auth-microapp/test/domain/use_cases/end_session_test.dart`: for each reason, the epoch advances before the delete, `Unauthenticated()` is published after the delete, `AuthSessionEndedEvent(reason)` is recorded, and a second call while signed out does nothing and returns `null`.
+- [X] T022 [P] `auth-microapp/test/presentation/session/auth_session_publisher_test.dart` covers rules SS1, SS2, SS4, and SS5 ([contracts/auth-micro-app.md](contracts/auth-micro-app.md#the-session-stream)):
   - a listener that comes before the restore gets the restored state first;
   - one state per change, with no duplicates;
   - no error and no close;
   - two listeners at once.
-- [ ] T023 [P] `auth-microapp/test/presentation/analytics/auth_session_telemetry_test.dart`, with Core's `CoreAppLogger` and `CoreAnalytics`: each `AuthSessionEvent` produces exactly the log and analytics entries of [research R15](research.md#r15-privacy-logs-and-analytics), and nothing else.
+- [X] T023 [P] `auth-microapp/test/presentation/analytics/auth_session_telemetry_test.dart`, with Core's `CoreAppLogger` and `CoreAnalytics`: each `AuthSessionEvent` produces exactly the log and analytics entries of [research R15](research.md#r15-privacy-logs-and-analytics), and nothing else.
 
 ### Implementation of the foundation
 
-- [ ] T024 Implement `AuthSessionKeeper` in `auth-microapp/lib/src/domain/auth_session_keeper.dart`. It follows data-model.md `AuthSessionKeeper.current`, `AuthSessionKeeper.epoch`, `AuthSessionKeeper.restored`, `AuthSessionKeeper.changes`, and `AuthSessionKeeper.lastPublished`, and publishes the states of data-model.md Session states published. Its interface:
+- [X] T024 Implement `AuthSessionKeeper` in `auth-microapp/lib/src/domain/auth_session_keeper.dart`. It follows data-model.md `AuthSessionKeeper.current`, `AuthSessionKeeper.epoch`, `AuthSessionKeeper.restored`, `AuthSessionKeeper.changes`, and `AuthSessionKeeper.lastPublished`, and publishes the states of data-model.md Session states published. Its interface:
 
   ```dart
   final class AuthSessionKeeper {
@@ -323,11 +322,11 @@ FR-007 limits the domain to itself and Foundations' value types, so it can't log
   }
   ```
 
-- [ ] T025 [P] Implement `abstract final class AuthStoredSessionCodec` in `auth-microapp/lib/src/data/local/auth_stored_session_codec.dart`, with `static String encode(AuthSession session)` and `static Result<AuthSession, AuthStoredSessionException> decode(String value)`. The format is that of [research R6](research.md#r6-the-stored-session-one-key-versioned-json), and the fields are data-model.md Stored session `version`, `accessToken`, `refreshToken`, `accessTokenExpiresAt`, `refreshTokenExpiresAt`, `identity.userId`, `identity.displayName`, and `identity.email`.
-- [ ] T026 [P] Implement `AuthSessionLocalStore` in `auth-microapp/lib/src/data/local/auth_session_local_store.dart`, over the context's `SecureKeyValueStore`. It has `static const String key = 'auth.session'`, and `read`, `write`, and `delete` that return the store's `Result`.
-- [ ] T027 [P] Implement `AuthDemoBackendDataSource` in `auth-microapp/lib/src/data/data_sources/auth_demo_backend_data_source.dart`:
-  - its constructor is the one in [contracts/backend-data-source.md](contracts/backend-data-source.md#the-demo-data-source), including `now`;
-  - its state follows data-model.md `AuthDemoBackendDataSource.delay`, `AuthDemoBackendDataSource.accessTokenLifetime`, and `AuthDemoBackendDataSource.refreshTokenLifetime`, plus the two in-memory sets of data-model.md Demo data source state: retired and revoked refresh tokens, and revoked access tokens;
+- [X] T025 [P] Implement the internal `AuthStoredSessionModel` in `auth-microapp/lib/src/data/models/auth_stored_session_model.dart` (it replaced the first `AuthStoredSessionCodec` in T034c), with `static const int version = 1`, `fromJson`, `toJson`, `fromEntity(AuthSession)`, and `toEntity()`. The format is that of [research R6](research.md#r6-the-stored-session-one-key-versioned-json), and the fields are data-model.md Stored session `version`, `access_token`, `refresh_token`, `access_token_expires_at`, `refresh_token_expires_at`, `user.user_id`, `user.display_name`, and `user.email`.
+- [X] T026 [P] Implement `AuthSessionLocalStore` in `auth-microapp/lib/src/data/local/auth_session_local_store.dart`, over the context's `SecureKeyValueStore`. It has `static const String key = 'auth.session'`. `read()` returns `Result<AuthStoredSessionModel?, AuthStoredSessionException>` (`unreadable`, `unknownFormat`, `incomplete`), `write(AuthStoredSessionModel)` stores its JSON, and `write` and `delete` return the store's `Result`.
+- [X] T027 [P] Implement `AuthDemoRemoteDataSource` in `auth-microapp/lib/src/data/data_sources/auth_demo_remote_data_source.dart`:
+  - its constructor is the one in [contracts/remote-data-source.md](contracts/remote-data-source.md#the-demo-data-source), including `now`;
+  - its state follows data-model.md `AuthDemoRemoteDataSource.delay`, `AuthDemoRemoteDataSource.accessTokenLifetime`, and `AuthDemoRemoteDataSource.refreshTokenLifetime`, plus the two in-memory sets of data-model.md Demo data source state: retired and revoked refresh tokens, and revoked access tokens;
   - its accounts and outcome usernames are those of FR-025 and FR-026;
   - it follows rules DM1–DM7, with lifetimes in whole seconds (`inSeconds`).
 
@@ -341,7 +340,7 @@ FR-007 limits the domain to itself and Foundations' value types, so it can't log
   // the random part may contain '-', and base 36 never does.
   ```
 
-- [ ] T028 [P] Implement `AuthAnalyticsEvents` in `auth-microapp/lib/src/presentation/analytics/auth_analytics_events.dart`, with the names and properties of data-model.md Analytics events. Then implement `AuthSessionTelemetry` in `auth-microapp/lib/src/presentation/analytics/auth_session_telemetry.dart`, which listens to `keeper.events` and writes [research R15](research.md#r15-privacy-logs-and-analytics)'s logs and analytics:
+- [X] T028 [P] Implement `AuthAnalyticsEvents` in `auth-microapp/lib/src/presentation/analytics/auth_analytics_events.dart`, with the names and properties of data-model.md Analytics events. Then implement `AuthSessionTelemetry` in `auth-microapp/lib/src/presentation/analytics/auth_session_telemetry.dart`, which listens to `keeper.events` and writes [research R15](research.md#r15-privacy-logs-and-analytics)'s logs and analytics:
 
   ```dart
   void _record(AuthSessionEvent event) {
@@ -366,7 +365,7 @@ FR-007 limits the domain to itself and Foundations' value types, so it can't log
   }
   ```
 
-- [ ] T029 [P] Implement the texts of [contracts/sign-in-screen.md](contracts/sign-in-screen.md#texts) ([research R13](research.md#r13-texts-without-intl), FR-020):
+- [X] T029 [P] Implement the texts of [contracts/sign-in-screen.md](contracts/sign-in-screen.md#texts) ([research R13](research.md#r13-texts-without-intl), FR-020):
   - `AuthLocalizations` and its delegate in `auth-microapp/lib/src/l10n/auth_localizations.dart`;
   - the English table in `auth-microapp/lib/src/l10n/auth_localizations_en.dart`, as `abstract final class AuthLocalizationsEn { static const Map<String, String> texts = {…}; }`.
 
@@ -380,16 +379,16 @@ FR-007 limits the domain to itself and Foundations' value types, so it can't log
   // _AuthLocalizationsDelegate.load returns SynchronousFuture(const AuthLocalizations._(AuthLocalizationsEn.texts)).
   ```
 
-- [ ] T030 Implement `AuthSessionRepositoryImpl` in `auth-microapp/lib/src/data/repositories/auth_session_repository_impl.dart` (after T025–T027). It takes the data source, `AuthSessionLocalStore`, `AppLogger`, `CrashReporter`, and `now`, and implements T014:
-  - **Grants**: wrap every data source call in `try`; a throw becomes `AuthException(type: backendError)` (D1). Validate grants against data-model.md `AuthTokenGrant.accessTokenLifetimeSeconds`, `AuthTokenGrant.refreshToken`, `AuthTokenGrant.refreshTokenLifetimeSeconds`, and `AuthTokenGrant.identity`: a sign-in without a refresh token or an identity, or a lifetime of 0 or less, is `backendError`.
+- [X] T030 Implement `AuthSessionRepositoryImpl` in `auth-microapp/lib/src/data/repositories/auth_session_repository_impl.dart` (after T025–T027). It takes the data source, `AuthSessionLocalStore`, `AppLogger`, `CrashReporter`, and `now`, and implements T014:
+  - **Token models**: wrap every data source call in `try`; a throw becomes `AuthException(type: backendError)` (D1). Validate token models against data-model.md `AuthTokenModel.accessTokenLifetimeSeconds`, `AuthTokenModel.refreshToken`, `AuthTokenModel.refreshTokenLifetimeSeconds`, and `AuthTokenModel.user`: a sign-in without a refresh token or a user, or a lifetime of 0 or less, is `backendError`. Turn each model into entities here: `user.toEntity()`, `AuthStoredSessionModel.toEntity()`, and `AuthStoredSessionModel.fromEntity(session)`.
   - **Expiries**: compute them as `now().toUtc().add(Duration(seconds: lifetime))` when the answer arrives (FR-032).
   - **Restore**: delete the stored session and warn `Stored session discarded` with `cause` set to `unreadable`, `incomplete`, `unknownFormat`, or `expired` (`AuthTokens.isRefreshTokenExpiredAt`). A store read that doesn't succeed counts as `unreadable`.
   - **Save**: when the write doesn't succeed, warn `Session not stored` with `cause` set to the `StorageExceptionType` name, and call `crashReporter.recordError(exception, null, reason: 'auth session not stored')`.
   - **Delete**: when it doesn't succeed, warn `Session not deleted` with the cause.
   - **Revoke**: when it doesn't succeed, warn `Revocation failed` with the `AuthExceptionType` name.
   - Never log a value.
-- [ ] T031 [P] Implement `AuthRestoreSessionUseCase` in `auth-microapp/lib/src/domain/use_cases/restore_session.dart`: `Future<void> call() async => keeper.completeRestore(await repository.restore());`. It never calls the network (FR-034).
-- [ ] T032 [P] Implement `AuthEndSessionUseCase` in `auth-microapp/lib/src/domain/use_cases/end_session.dart` (W2 and SO3 order):
+- [X] T031 [P] Implement `AuthRestoreSessionUseCase` in `auth-microapp/lib/src/domain/use_cases/restore_session.dart`: `Future<void> call() async => keeper.completeRestore(await repository.restore());`. It never calls the network (FR-034).
+- [X] T032 [P] Implement `AuthEndSessionUseCase` in `auth-microapp/lib/src/domain/use_cases/end_session.dart` (W2 and SO3 order):
 
   ```dart
   /// Ends the session on the device, and returns the ended session, or `null` when signed out.
@@ -402,7 +401,7 @@ FR-007 limits the domain to itself and Foundations' value types, so it can't log
   }
   ```
 
-- [ ] T033 [P] Implement `AuthSessionPublisher` in `auth-microapp/lib/src/presentation/session/auth_session_publisher.dart` ([research R5](research.md#r5-the-session-stream-replay-on-listen-wait-for-the-restore-never-close)). It holds one stream for its whole life:
+- [X] T033 [P] Implement `AuthSessionPublisher` in `auth-microapp/lib/src/presentation/session/auth_session_publisher.dart` ([research R5](research.md#r5-the-session-stream-replay-on-listen-wait-for-the-restore-never-close)). It holds one stream for its whole life:
 
   ```dart
   late final Stream<SessionState> stream = Stream.multi((controller) {
@@ -417,9 +416,22 @@ FR-007 limits the domain to itself and Foundations' value types, so it can't log
   });                                    // never closed, never an error (SS4)
   ```
 
-- [ ] T034 Create `auth-microapp/lib/auth_microapp.dart` with library dartdoc. Export the public files that exist so far: `auth_backend_data_source.dart`, `auth_token_grant.dart`, `auth_demo_backend_data_source.dart`, and `auth_exception.dart` ([contracts/public-surface.md](contracts/public-surface.md#exports-libauth_microappdart)).
+- [X] T034 Create `auth-microapp/lib/auth_microapp.dart` with library dartdoc. Export the public files that exist so far: `auth_remote_data_source.dart`, `auth_token_model.dart`, `auth_user_model.dart`, `auth_demo_remote_data_source.dart`, and `auth_exception.dart` ([contracts/public-surface.md](contracts/public-surface.md#exports-libauth_microappdart)).
 
-**Checkpoint**: run `cd auth-microapp && flutter test test/domain test/data test/presentation`. T016–T023 pass, and the analyzer reports 0 issues.
+### Equatable, entities, and models (Phase 2 review, 2026-12-16)
+
+The user's rule: "entities are the bridge between data models (coming from datasources) and the presentation layer. Model should have fromJson y toJson. Entities, extending from equatable o freezed to ensure immutability." Equatable comes from Foundations ([research R21](research.md#r21-entities-and-models-equatable-through-foundations)). Until the tags exist, git-ignored `pubspec_overrides.yaml` files point Core to `../foundations`, and the auth micro app and its example to the checkouts beside them.
+
+- [X] T034a In `foundations/`, on branch `004-auth-microapp`, prepare `v0.6.0`: `equatable: 3.0.0` pinned exactly in `pubspec.yaml` and re-exported from `lib/foundations.dart`, with a library-doc bullet; `equatable` in `test/architecture/dependency_rules_test.dart` and `test/architecture/ambiguous_exports_test.dart`; the 0.6.0 `CHANGELOG.md` entry, `README.md`, and `CLAUDE.md`. Tagging `v0.6.0` waits for the user's go-ahead.
+- [X] T034b In `core/`, on branch `004-auth-microapp`, prepare `v0.2.0`: the Foundations pin moves to `v0.6.0` in `pubspec.yaml` and in `test/architecture/dependency_rules_test.dart`, with the 0.2.0 `CHANGELOG.md` entry and the `README.md` version. Core's `lib/` doesn't change. Tagging `v0.2.0` waits for the user's go-ahead.
+- [X] T034c In `auth-microapp/`, after T034a and T034b:
+  - `pubspec.yaml` and `example/pubspec.yaml` move to Foundations `v0.6.0` and Core `v0.2.0`;
+  - the entities, `AuthSessionEvent` and its variants, `AuthException`, and `AuthStoredSessionException` extend `Equatable` with `props`, and keep their presence-only `toString`;
+  - `lib/src/data/models/` holds `AuthTokenModel` (OAuth 2.0 JSON), the new public `AuthUserModel` (`user_id`, `display_name`, `email`, with `toEntity` and `fromEntity`), and the new internal `AuthStoredSessionModel`, each with `fromJson` and `toJson`; `fromJson` throws a `FormatException` that names the field, never the value;
+  - `AuthStoredSessionCodec` and its test are removed; `AuthSessionLocalStore` reads and writes `AuthStoredSessionModel`;
+  - new tests in `auth-microapp/test/data/models/` for the three models.
+
+**Checkpoint**: run `cd auth-microapp && flutter test test/domain test/data test/presentation`. T016–T023 and the model tests pass, and the analyzer reports 0 issues.
 
 ---
 
@@ -439,7 +451,7 @@ FR-007 limits the domain to itself and Foundations' value types, so it can't log
   final pubspec = loadYaml(File('pubspec.yaml').readAsStringSync()) as YamlMap;
   final dependencies = pubspec['dependencies'] as YamlMap;
   expect(dependencies.keys.toSet(), {'flutter', 'foundations'});
-  expect(((dependencies['foundations'] as YamlMap)['git'] as YamlMap)['ref'], 'v0.5.0');
+  expect(((dependencies['foundations'] as YamlMap)['git'] as YamlMap)['ref'], 'v0.6.0');
   // dev_dependencies may hold core: the tests start the real Core, and lib/ never imports it.
   // And: no file under lib/ has an import or export of package:core/, package:core_kit/,
   // or a micro app package (anything but dart:, flutter, foundations, and auth_microapp).
@@ -490,7 +502,7 @@ FR-007 limits the domain to itself and Foundations' value types, so it can't log
 
 ### Implementation for User Story 1
 
-- [ ] T040 [P] [US1] Create `AuthDemoDataSourceInProductionException` in `auth-microapp/lib/src/exceptions/auth_demo_data_source_in_production_exception.dart`. Its message names `AuthDemoBackendDataSource` and the production environment ([research R14](research.md#r14-exceptions-and-names)).
+- [ ] T040 [P] [US1] Create `AuthDemoDataSourceInProductionException` in `auth-microapp/lib/src/exceptions/auth_demo_data_source_in_production_exception.dart`. Its message names `AuthDemoRemoteDataSource` and the production environment ([research R14](research.md#r14-exceptions-and-names)).
 - [ ] T041 [P] [US1] Build the sign-in screen's layout, with no behavior yet, in `auth-microapp/lib/src/presentation/sign_in/auth_sign_in_screen.dart`:
   - use the Structure and the control settings of [contracts/sign-in-screen.md](contracts/sign-in-screen.md#structure): `DsPageScaffold` titled from `AuthLocalizations`, a `SingleChildScrollView` with an `AutofillGroup`, two `DsTextField`s, a tertiary `DsButton` to show or hide the password, and a primary `DsButton` as `primaryAction`;
   - US2 adds the behavior.
@@ -504,7 +516,7 @@ FR-007 limits the domain to itself and Foundations' value types, so it can't log
   Future<void> initialize() async {
     final context = Injector.I.get<MicroAppContext>(instanceName: microAppId)!; // L1
     if (context.appInfo.environment == AppInfoEnvironment.production &&
-        _dataSource is AuthDemoBackendDataSource) {
+        _dataSource is AuthDemoRemoteDataSource) {
       throw const AuthDemoDataSourceInProductionException();                     // L2
     }
     final repository = AuthSessionRepositoryImpl(
@@ -567,7 +579,7 @@ FR-007 limits the domain to itself and Foundations' value types, so it can't log
 
 ### Tests for User Story 2
 
-- [ ] T047 [P] [US2] Write `auth-microapp/test/domain/use_cases/sign_in_test.dart`, run with the demo and with `ScriptedBackendDataSource`:
+- [ ] T047 [P] [US2] Write `auth-microapp/test/domain/use_cases/sign_in_test.dart`, run with the demo and with `ScriptedRemoteDataSource`:
   - success saves, then publishes `Authenticated(identity)` (US2 scenario 1);
   - each `AuthExceptionType` returns `Err` and records `AuthSignInExceptionEvent`, with the session staying signed out (scenarios 3–5, 12);
   - a write that doesn't succeed keeps the user signed in for this run, with the warning and the handled error (FR-036).
@@ -647,7 +659,7 @@ FR-007 limits the domain to itself and Foundations' value types, so it can't log
 
 ### Tests for User Story 3
 
-- [ ] T056 [P] [US3] Write `auth-microapp/test/domain/use_cases/restore_session_test.dart`, with a `ControlledClock` and stored values encoded through `AuthStoredSessionCodec`:
+- [ ] T056 [P] [US3] Write `auth-microapp/test/domain/use_cases/restore_session_test.dart`, with a `ControlledClock` and stored values written through `AuthTestSessions.stored(session)`, which encodes an `AuthStoredSessionModel`:
   - a valid session restores as `Authenticated` (US3 scenario 1);
   - an expired refresh token restores as signed out, with the stored value deleted (scenario 2, SC-003);
   - an unreadable, incomplete, or unknown-format value is deleted with a warning that names its cause and no value (scenario 3);
@@ -947,7 +959,7 @@ FR-007 limits the domain to itself and Foundations' value types, so it can't log
   }
   ```
 
-- [ ] T083 [P] [US7] Write `auth-microapp/test/data/repositories/auth_grant_expiry_test.dart` (US7 scenario 3). A scripted answer with lifetimes of 90 s and 600 s arrives 5 s after the request, and the stored expiries are arrival + 90 s and arrival + 600 s, not request + lifetime.
+- [ ] T083 [P] [US7] Write `auth-microapp/test/data/repositories/auth_token_model_expiry_test.dart` (US7 scenario 3). A scripted answer with lifetimes of 90 s and 600 s arrives 5 s after the request, and the stored expiries are arrival + 90 s and arrival + 600 s, not request + lifetime.
 
 ### Implementation for User Story 7
 
@@ -971,14 +983,14 @@ FR-007 limits the domain to itself and Foundations' value types, so it can't log
   - the endpoint.
 
   Then it searches every recorded output for `demo-pass-1`, `demo-pass-2`, and every issued `demo-at-` and `demo-rt-` token. That covers logs, analytics, crash reports, session states, inter-module answers, on-screen texts, and `toString` of every type in data-model.md. It also searches logs, analytics, crash reports, and messages for each typed username as a whole word. Session states carry the identity by design, so they're left out of that search.
-- [ ] T086 [P] Write `auth-microapp/test/privacy/to_string_test.dart`: `AuthTokenGrant`, `AuthTokens`, `AuthSession`, `AuthCredentials`, `AuthException`, and `AuthStoredSessionException` show presence or type only, as data-model.md Shared rules ("No secrets in text") requires.
+- [ ] T086 [P] Write `auth-microapp/test/privacy/to_string_test.dart`: `AuthTokenModel`, `AuthTokens`, `AuthSession`, `AuthCredentials`, `AuthException`, and `AuthStoredSessionException` show presence or type only, as data-model.md Shared rules ("No secrets in text") requires.
 - [ ] T087 [P] Finish `auth-microapp/README.md` (FR-063), with these sections:
   - what the auth micro app owns;
   - how a host wires it (`core_kit`'s `.withAuth()`, or by hand as in [contracts/auth-micro-app.md](contracts/auth-micro-app.md#wiring-by-a-host));
   - that a host that never runs `checkSessionExpiry` gets no foreground check, and one without the interceptor sends calls without a token;
-  - the demo accounts and outcome usernames, from [contracts/backend-data-source.md](contracts/backend-data-source.md#accounts-fr-025);
+  - the demo accounts and outcome usernames, from [contracts/remote-data-source.md](contracts/remote-data-source.md#accounts-fr-025);
   - how to run the example, including `--dart-define=AUTH_EXAMPLE_ENVIRONMENT=production`;
-  - that a real data source comes later, with the mapping in [contracts/backend-data-source.md](contracts/backend-data-source.md#a-real-backend-later).
+  - that a real data source comes later, with the mapping in [contracts/remote-data-source.md](contracts/remote-data-source.md#a-real-backend-later).
 - [ ] T088 [P] Write the `0.1.0` entry in `auth-microapp/CHANGELOG.md`.
 - [ ] T089 Review the dartdoc of every public declaration in `auth-microapp/lib/` against the house style. Then run `flutter analyze && dart doc --dry-run` in `auth-microapp/` and `auth-microapp/example/` until both report 0 issues (FR-062; quickstart V3).
 - [ ] T090 Run `flutter test` in `auth-microapp/` and `auth-microapp/example/`, and quickstart V2, V4, and V5. Every suite must pass, every test must be in Gherkin notation, and every acceptance scenario of US1–US5 and US7 must have a test (SC-009).
@@ -1078,7 +1090,7 @@ FR-007 limits the domain to itself and Foundations' value types, so it can't log
         required CoreStartupExceptionBuilder startupExceptionBuilder,
         AppInfoEnvironment environment = AppInfoEnvironment.development,
         List<CoreApiInterceptor> apiInterceptors = const [],
-        AuthBackendDataSource? dataSource,
+        AuthRemoteDataSource? dataSource,
       }) => CoreConfiguration(
         hostType: CoreHostType.example,
         microApps: microApps,
@@ -1100,7 +1112,7 @@ FR-007 limits the domain to itself and Foundations' value types, so it can't log
 
 - [ ] T099 [P] [US6] Write `core/packages/core_kit/test/with_auth/order_test.dart` (K3, US6 scenario 1). A configuration with micro apps `[a, b]`, wrappers `[w1, w2]`, and interceptors `[i1, i2]` becomes data-model.md Configuration after `.withAuth()`: `microApps` `[auth, a, b]`, `sessionChanges` and `signInPath` set, `appWrappers` with the watcher's wrapper first, and `apiInterceptors` `[i1, i2, CoreKitAuthInterceptor]`. Every other field is unchanged.
 - [ ] T100 [P] [US6] Write `core/packages/core_kit/test/with_auth/conflicts_test.dart` (K1, K5, US6 scenario 4). Each conflict alone, all three together, and `.withAuth()` called twice each throw `CoreKitAuthConflictException`, whose `conflicts` and `toString` name each one.
-- [ ] T101 [P] [US6] Write `core/packages/core_kit/test/with_auth/data_source_test.dart` (K2, US6 scenario 5). With no data source, the auth micro app uses `AuthDemoBackendDataSource`; with one given, it uses that one.
+- [ ] T101 [P] [US6] Write `core/packages/core_kit/test/with_auth/data_source_test.dart` (K2, US6 scenario 5). With no data source, the auth micro app uses `AuthDemoRemoteDataSource`; with one given, it uses that one.
 - [ ] T102 [P] [US6] Write `core/packages/core_kit/test/lifecycle/lifecycle_watcher_test.dart`, covering rules LW1–LW4 ([contracts/core-kit.md](contracts/core-kit.md#the-lifecycle-watcher)): a resume runs the check once, pausing, hiding, and inactive run nothing, the child isn't rebuilt, and the listener is disposed.
 - [ ] T103 [P] [US6] Write `core/packages/core_kit/test/integration/guard_test.dart` (US6 scenario 2):
   - signed out, `/sample` leads to `/auth/sign-in`, and signing in as `ada` reaches `/sample`;
@@ -1113,7 +1125,7 @@ FR-007 limits the domain to itself and Foundations' value types, so it can't log
 
   Core's console goes to `dart:developer` through `CoreBootstrap.run`, so this suite can't read the masked "sent" record. Core's own suite proves that interceptor-set headers are masked, and T091 checks it by hand (quickstart V7, step 1).
 - [ ] T106 [P] [US6] Write `core/packages/core_kit/test/integration/resume_test.dart` (US3 scenario 4 through `.withAuth()`):
-  - set up `AuthDemoBackendDataSource(delay: Duration.zero, refreshTokenLifetime: const Duration(seconds: 1))`;
+  - set up `AuthDemoRemoteDataSource(delay: Duration.zero, refreshTokenLifetime: const Duration(seconds: 1))`;
   - sign in, let 2 s of real time pass in `tester.runAsync`, then pause and resume through `tester.binding.handleAppLifecycleStateChanged`;
   - expect the sign-in screen, and after signing in again, `/sample`.
 - [ ] T107 [P] [US6] Write `core/packages/core_kit/test/integration/sign_out_test.dart` (US5 scenarios 1 and 5):
@@ -1159,14 +1171,14 @@ FR-007 limits the domain to itself and Foundations' value types, so it can't log
 
   ```dart
   extension CoreKitAuth on CoreConfiguration {
-    CoreConfiguration withAuth({AuthBackendDataSource? dataSource}) {
+    CoreConfiguration withAuth({AuthRemoteDataSource? dataSource}) {
       final conflicts = {
         if (sessionChanges != null) CoreKitAuthConflictType.sessionChanges,
         if (signInPath != null) CoreKitAuthConflictType.signInPath,
         if (microApps.any((app) => app.id == AuthMicroApp.microAppId)) CoreKitAuthConflictType.authMicroApp,
       };
       if (conflicts.isNotEmpty) throw CoreKitAuthConflictException(conflicts: conflicts); // K1, K5
-      final auth = AuthMicroApp(dataSource: dataSource ?? AuthDemoBackendDataSource());    // K2
+      final auth = AuthMicroApp(dataSource: dataSource ?? AuthDemoRemoteDataSource());    // K2
       return copyWith(                                                                      // K3
         microApps: [auth, ...microApps],
         sessionChanges: auth.sessionChanges,
@@ -1268,9 +1280,9 @@ Task: "T009 AuthCredentials in auth-microapp/lib/src/domain/entities/auth_creden
 Task: "T010 AuthTokens in auth-microapp/lib/src/domain/entities/auth_tokens.dart"
 
 # Then all foundation tests at once (T016–T023), then the independent implementations:
-Task: "T025 AuthStoredSessionCodec in auth-microapp/lib/src/data/local/auth_stored_session_codec.dart"
+Task: "T025 AuthStoredSessionModel in auth-microapp/lib/src/data/models/auth_stored_session_model.dart"
 Task: "T026 AuthSessionLocalStore in auth-microapp/lib/src/data/local/auth_session_local_store.dart"
-Task: "T027 AuthDemoBackendDataSource in auth-microapp/lib/src/data/data_sources/auth_demo_backend_data_source.dart"
+Task: "T027 AuthDemoRemoteDataSource in auth-microapp/lib/src/data/data_sources/auth_demo_remote_data_source.dart"
 Task: "T028 AuthAnalyticsEvents and AuthSessionTelemetry in auth-microapp/lib/src/presentation/analytics/"
 Task: "T029 AuthLocalizations in auth-microapp/lib/src/l10n/"
 ```

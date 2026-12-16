@@ -7,7 +7,7 @@ This contract covers FR-045–FR-050 and SC-001, and User Story 1. The example i
 ```text
 example/
 ├── pubspec.yaml                 # name: auth_microapp_example, publish_to: none
-│                                #   auth_microapp: path ..; core: git v0.1.0; switchable_state_riverpod ^0.2.0
+│                                #   auth_microapp: path ..; core: git v0.2.0; switchable_state_riverpod ^0.2.0
 ├── analysis_options.yaml        # the package's rules
 ├── android/  ios/               # flutter create --platforms=android,ios
 ├── lib/
@@ -31,7 +31,7 @@ Future<void> main() async {
     const String.fromEnvironment('AUTH_EXAMPLE_ENVIRONMENT', defaultValue: 'development'),
   );
   final auth = AuthMicroApp(
-    dataSource: AuthDemoBackendDataSource(
+    dataSource: AuthDemoRemoteDataSource(
       delay: const Duration(milliseconds: 800),
       accessTokenLifetime: const Duration(seconds: 60),
       refreshTokenLifetime: const Duration(minutes: 5),

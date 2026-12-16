@@ -8,14 +8,14 @@
 
 This plan builds the first micro app on Foundations and Core, and the package that brings it to every other host.
 
-1. **`auth_microapp`, in its own repository**, a submodule of the container at `auth-microapp`. It depends on Flutter and Foundations `v0.5.0` only, and follows clean architecture: domain, data, and presentation, with a composition root, `AuthMicroApp` ([R1–R4](research.md#r1-repositories-branches-and-release-order)). It owns sign-in, the tokens, and the session's lifetime:
+1. **`auth_microapp`, in its own repository**, a submodule of the container at `auth-microapp`. It depends on Flutter and Foundations `v0.6.0` only, and follows clean architecture: domain, data, and presentation, with a composition root, `AuthMicroApp` ([R1–R4](research.md#r1-repositories-branches-and-release-order)). It owns sign-in, the tokens, and the session's lifetime:
    - **Session**: kept as one versioned JSON value under its single stored key, `auth.session`, in the secure store Core gives it ([R6](research.md#r6-the-stored-session-one-key-versioned-json)). Published as a `Stream<SessionState>` that replays the current state to each new listener once the restore has run, and never closes, so Core's startup retry can listen again ([R5](research.md#r5-the-session-stream-replay-on-listen-wait-for-the-restore-never-close)).
    - **API call interceptor** (`AuthApiCallInterceptor`): writes `Authorization` into the call's headers. It renews within 30 seconds of expiry with one renewal at a time, rotates the refresh token with a sliding lifetime, and discards a renewal that answers after its session ended, by epoch ([R7](research.md#r7-time-expiry-and-the-renewal-margin), [R8](research.md#r8-the-api-call-interceptor-one-renewal-at-a-time-and-late-renewals-discarded)).
    - **Expiry check** (`checkSessionExpiry()`): ends the session when the refresh token has expired. A host runs it on every return to the foreground; `core_kit`'s lifecycle watcher does that ([R9](research.md#r9-the-lifecycle-watcher-lives-in-core_kit-the-expiry-check-stays-in-the-auth-micro-app)).
    - **Sign-out**: ends the session on the device first, then revokes. Other micro apps reach it through `/auth/v1/sign-out` ([R10](research.md#r10-sign-out-end-the-session-on-the-device-first-then-revoke)).
-   - **Backend data source**: a contract shaped like an OAuth 2.0 token response, with one implementation in this feature. The demo has two accounts, usernames that reproduce a locked account, an unreachable backend, and a server error, and stateless tokens that renew across restarts. Startup refuses it in production ([R11](research.md#r11-the-demo-data-source)).
+   - **Remote data source**: a contract shaped like an OAuth 2.0 token response, with one implementation in this feature. The demo has two accounts, usernames that reproduce a locked account, an unreachable backend, and a server error, and stateless tokens that renew across restarts. Startup refuses it in production ([R11](research.md#r11-the-demo-data-source)).
    - **Sign-in screen**: built from Design System 0.4.0 components. A separate button shows or hides the password, because `DsTextField` has no suffix slot. Its form state is grouped `switchable_state`, and its English texts are hand-written, because `gen-l10n` would add `intl` ([R12](research.md#r12-the-sign-in-screen), [R13](research.md#r13-texts-without-intl)).
-2. **Its example** (`example/`), an Android and iOS app. It starts Core `v0.1.0` as an example host with every capability and Core's default telemetry, and wires the auth micro app by hand the way `.withAuth()` does, with its own copies of `core_kit`'s lifecycle watcher and interceptor adapter. It adds a sample micro app that shows the identity, sends a test call to a `.invalid` address so Core's log shows the masked token, and signs out ([R16](research.md#r16-the-auth-micro-apps-example)).
+2. **Its example** (`example/`), an Android and iOS app. It starts Core `v0.2.0` as an example host with every capability and Core's default telemetry, and wires the auth micro app by hand the way `.withAuth()` does, with its own copies of `core_kit`'s lifecycle watcher and interceptor adapter. It adds a sample micro app that shows the identity, sends a test call to a `.invalid` address so Core's log shows the masked token, and signs out ([R16](research.md#r16-the-auth-micro-apps-example)).
 3. **`core_kit`, a package inside Core's repository**, at `packages/core_kit/` (in the container, `core/packages/core_kit/`). It's built after `auth_microapp` `v0.1.0`, and released as `core_kit-v0.1.0`, a tag in Core's repository. It re-exports Core and the auth micro app, and adds `CoreConfiguration(...).withAuth({dataSource})`. That call puts the auth micro app first, connects its stream and sign-in path, puts `core_kit`'s lifecycle watcher outermost among the app wrappers, the top-level widget the App Shell gets, and adds the auth micro app's API call interceptor last among the API interceptors, through an internal `CoreKitAuthInterceptor`. It refuses a conflicting configuration ([R9](research.md#r9-the-lifecycle-watcher-lives-in-core_kit-the-expiry-check-stays-in-the-auth-micro-app), [R17](research.md#r17-core_kit)).
 4. **The container**: the `auth-microapp` submodule at its `v0.1.0` commit, the `core` pointer moved to `core_kit-v0.1.0`, and a line in `CLAUDE.md` naming `core_kit` as the adapter between the auth micro app and Core's host hooks ([R20](research.md#r20-container-changes)). Foundations and the Core package don't change: Core's repository gains only `packages/core_kit/`, an analyzer exclusion, and a README section ([R1](research.md#r1-repositories-branches-and-release-order)).
 
@@ -25,10 +25,10 @@ This plan builds the first micro app on Foundations and Core, and the package th
 
 **Primary Dependencies** (full tables in [contracts/public-surface.md](contracts/public-surface.md)):
 
-- `auth_microapp` at runtime: the Flutter SDK, and `foundations` by git tag `v0.5.0`, which brings `design_system` 0.4.0 and `switchable_state` 0.2.0. No `intl`, `clock`, or `flutter_localizations` ([R2](research.md#r2-dependencies-and-developing-before-the-tags-exist)).
-- The example: `auth_microapp` by path, `core` by git tag `v0.1.0`, and `switchable_state_riverpod` ^0.2.0.
+- `auth_microapp` at runtime: the Flutter SDK, and `foundations` by git tag `v0.6.0`, which brings `design_system` 0.4.0, `switchable_state` 0.2.0, and `equatable` 3.0.0 ([R21](research.md#r21-entities-and-models-equatable-through-foundations)). No `intl`, `clock`, or `flutter_localizations` ([R2](research.md#r2-dependencies-and-developing-before-the-tags-exist)).
+- The example: `auth_microapp` by path, `core` by git tag `v0.2.0`, and `switchable_state_riverpod` ^0.2.0.
 - `core_kit` at runtime: the Flutter SDK, `core` by path (`../..`, the Core of the same commit), and `auth_microapp` by git tag `v0.1.0`. A git-ignored `pubspec_overrides.yaml` points to `../../../auth-microapp` until the tag exists. Hosts depend on `core_kit` by git, with `path: packages/core_kit` and a `core_kit-vX.Y.Z` ref, in place of `core`.
-- Development: `flutter_test`, `flutter_lints` ^6.0.0, `fake_async` ^1.3.3, `yaml` ^3.1.4, and `switchable_state_riverpod` ^0.2.0. The auth micro app also has `core` by git tag `v0.1.0`, so its tests run it on the real Core. No package needs plugin doubles: tests register in-memory stores through `CoreConfiguration.overrides`.
+- Development: `flutter_test`, `flutter_lints` ^6.0.0, `fake_async` ^1.3.3, `yaml` ^3.1.4, and `switchable_state_riverpod` ^0.2.0. The auth micro app also has `core` by git tag `v0.2.0`, so its tests run it on the real Core. No package needs plugin doubles: tests register in-memory stores through `CoreConfiguration.overrides`.
 
 **Storage**: the auth micro app's secure store from Core (the iOS keychain, or Android's keystore-backed storage), under one declared key, `auth.session`, holding versioned JSON ([data-model.md](data-model.md#stored-session-key-authsession-fr-032-fr-034-fr-036)). The demo data source keeps its retired and revoked tokens in memory only. `core_kit` and the example store nothing.
 
@@ -59,7 +59,7 @@ This plan builds the first micro app on Foundations and Core, and the package th
 
 - 2 runtime dependencies in `auth_microapp`, and 0 imports of Core (FR-005, SC-006).
 - 0 passwords, tokens, or usernames in any output (FR-058, SC-005).
-- 0 changes to Foundations `v0.5.0`, Design System 0.4.0, and Core's `lib/`, `pubspec.yaml`, and `test/` as released in `v0.1.0` (FR-066, SC-011).
+- Foundations changes only to deliver `equatable` (`v0.6.0`), and Core only to move its Foundations pin (`v0.2.0`). 0 changes to Design System 0.4.0, and to Core's `lib/`, `pubspec.yaml`, and `test/` after `v0.2.0` (FR-066, SC-011).
 - 0 analyzer and `dart doc` issues in both packages, the example, and Core (FR-062).
 - The demo data source never runs in the production environment (FR-031).
 
@@ -79,9 +79,9 @@ This plan builds the first micro app on Foundations and Core, and the package th
 | # | Provisional gate (source) | Pre-research | Post-design |
 |---|---------------------------|--------------|-------------|
 | G1 | Micro apps depend on Foundations only, never on Core, `core_kit`, or another micro app (spec 003 FR-002, this spec's FR-005) | PASS | PASS: `auth_microapp` has 2 runtime dependencies, Flutter and Foundations. Core is only a development dependency, for its tests, and no file under its `lib/` imports it. At runtime, only its example and `core_kit` know Core. Architecture tests check both packages ([V2](quickstart.md#v2-dependency-and-layer-audit-fr-005-fr-007-fr-052-sc-006)). |
-| G2 | Foundations holds contracts, Core implements them, micro apps implement only `MicroApp` and the endpoint provider contracts (CLAUDE.md "Where implementations live", FR-008) | PASS | PASS: the auth micro app implements `MicroApp` and `DataEndpointProvider`, plus its own `AuthBackendDataSource`. It implements no Foundations capability. `core_kit` implements Core's `CoreApiInterceptor` and an app wrapper, the two host hooks it adapts the auth micro app to. `CLAUDE.md` records `core_kit`'s role (FR-057). |
+| G2 | Foundations holds contracts, Core implements them, micro apps implement only `MicroApp` and the endpoint provider contracts (CLAUDE.md "Where implementations live", FR-008) | PASS | PASS: the auth micro app implements `MicroApp` and `DataEndpointProvider`, plus its own `AuthRemoteDataSource`. It implements no Foundations capability. `core_kit` implements Core's `CoreApiInterceptor` and an app wrapper, the two host hooks it adapts the auth micro app to. `CLAUDE.md` records `core_kit`'s role (FR-057). |
 | G3 | No tokens in Foundations or Core; the auth micro app owns them (spec 003 R28) | PASS | PASS: tokens live only in the auth micro app's keeper and secure store, and reach a call only through the headers map the check writes into ([R8](research.md#r8-the-api-call-interceptor-one-renewal-at-a-time-and-late-renewals-discarded)). |
-| G4 | Foundations and the Core package ship unchanged (FR-066) | PASS | PASS: everything needed exists in `v0.5.0` and `v0.1.0`: `sessionChanges`, `signInPath`, `appWrappers`, `apiInterceptors`, `copyWith`, and `CoreApiCall.owner`. `core_kit` sits beside Core in its repository, not inside Core's package, so Core's `pubspec.yaml` gains nothing and Core never depends on a micro app. The one gap, a suffix slot in `DsTextField`, is met with a separate button ([R12](research.md#r12-the-sign-in-screen)). |
+| G4 | Foundations and the Core package change only to deliver Equatable (FR-066) | PASS | PASS: Foundations `v0.6.0` re-exports `equatable` and Core `v0.2.0` moves its pin to it, by the user's decision of 2026-12-16 ([R21](research.md#r21-entities-and-models-equatable-through-foundations)). Everything else needed exists since `v0.5.0` and `v0.1.0`: `sessionChanges`, `signInPath`, `appWrappers`, `apiInterceptors`, `copyWith`, and `CoreApiCall.owner`. `core_kit` sits beside Core in its repository, not inside Core's package, so Core's `pubspec.yaml` gains nothing and Core never depends on a micro app. The one gap, a suffix slot in `DsTextField`, is met with a separate button ([R12](research.md#r12-the-sign-in-screen)). |
 | G5 | No mocked backend in hosts (spec 003 FR-079) | PASS | PASS: the demo data source belongs to the auth micro app, replaces only its own backend calls, and is refused in production. The example's test call goes to a `.invalid` address, not a fake server ([R16](research.md#r16-the-auth-micro-apps-example)). |
 | G6 | Public API dartdoc in the house style; `public_member_api_docs` and `comment_references` on; 0 analyzer and `dart doc` issues (CLAUDE.md, FR-062) | PASS | PASS: Core's analysis options in both packages and the example. Core's own options exclude `packages/**`, so `core_kit` is analyzed on its own. The contracts give each public type's role summary, with no spec IDs ([R19](research.md#r19-development-files-quality-and-documentation)). |
 | G7 | Naming: `…Exception` types in `lib/src/exceptions/`, "type" not "kind", "exception" not "failure", names scoped to their feature, no loose helpers (CLAUDE.md, FR-065) | PASS | PASS: `AuthException` (`AuthExceptionType`), `AuthDemoDataSourceInProductionException`, and `CoreKitAuthConflictException` (`CoreKitAuthConflictType`), one file each. Constants sit on `AuthAnalyticsEvents` and `AuthMicroApp` ([R14](research.md#r14-exceptions-and-names)). |
@@ -106,7 +106,7 @@ specs/004-auth-microapp/
 ├── contracts/           # Phase 1: public API and behavior contracts
 │   ├── public-surface.md
 │   ├── auth-micro-app.md
-│   ├── backend-data-source.md
+│   ├── remote-data-source.md
 │   ├── sign-in-screen.md
 │   ├── core-kit.md
 │   └── example-host.md
@@ -119,7 +119,7 @@ specs/004-auth-microapp/
 
 ```text
 auth-microapp/
-├── pubspec.yaml                     # name: auth_microapp; flutter + foundations v0.5.0 only
+├── pubspec.yaml                     # name: auth_microapp; flutter + foundations v0.6.0 only
 ├── analysis_options.yaml            # Core's rules
 ├── README.md                        # what it owns, host wiring, demo accounts and usernames, running the example
 ├── CHANGELOG.md  CLAUDE.md  .gitignore  .github/pull_request_template.md
@@ -128,8 +128,9 @@ auth-microapp/
 │   └── src/
 │       ├── auth_micro_app.dart      # composition root: AuthMicroApp
 │       ├── domain/                  # entities, AuthSessionRepository, AuthSessionKeeper, use cases
-│       ├── data/                    # AuthBackendDataSource, AuthTokenGrant, AuthDemoBackendDataSource,
-│       │                            #   local store and codec, repository implementation
+│       ├── data/                    # AuthRemoteDataSource, AuthDemoRemoteDataSource, the models
+│       │                            #   (AuthTokenModel, AuthUserModel, AuthStoredSessionModel), local store,
+│       │                            #   repository implementation (models become entities there)
 │       ├── presentation/            # sign-in screen and form state, AuthApiCallInterceptor,
 │       │                            #   session publisher, sign-out endpoint provider, analytics event names
 │       ├── l10n/                    # AuthLocalizations and its English table
@@ -139,7 +140,7 @@ auth-microapp/
 │   ├── domain/  data/  presentation/  micro_app/
 │   ├── privacy/                     # the SC-005 audit
 │   └── support/                     # AuthTestHost (the real Core), AuthTestStore, ControlledClock,
-│                                    #   ScriptedBackendDataSource, the probe micro app
+│                                    #   ScriptedRemoteDataSource, the probe micro app
 └── example/                         # contracts/example-host.md
     ├── lib/                         # main.dart, ExampleAuthInterceptor, ExampleAuthLifecycleWatcher, ExampleScreens, sample/
     ├── test/                        # startup and wiring tests

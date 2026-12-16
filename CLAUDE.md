@@ -107,6 +107,44 @@ final class InMemoryKeyValueStore implements KeyValueStore { … } // belongs in
 - Scope names to their feature: `AppInfoEnvironment`, `BoolFeatureFlag`, `DevicePermissionStatus`. Avoid generic names.
 - Don't write loose top-level helpers. Group them as static methods of a class, and don't invent a helper the SDK already provides (use `mapEquals`/`setEquals`).
 - Use explicit field names, such as `queryParams`, not `query`.
+- In a clean-architecture data layer, a data source that talks to a backend is a `…RemoteDataSource` (`AuthRemoteDataSource`), and every model ends in `Model` and lives in `lib/src/data/models/` (`AuthTokenModel`). Domain entities keep plain names (`AuthSession`).
+
+### Clean architecture in micro apps
+
+Entities are the bridge between the models that data sources return and the presentation layer:
+
+- **Models** come from data sources. Each one ends in `Model`, lives in `lib/src/data/models/`, and has `factory X.fromJson(Map<String, Object?>)` and `Map<String, Object?> toJson()`. `fromJson` throws a `FormatException` that names the field, never its value. A model that maps to one entity also has `toEntity()` and `factory X.fromEntity(…)`.
+- **The repository** turns models into entities, and entities into models. No model reaches the domain or the presentation layer.
+- **Entities**, and the other value types (events, models, exceptions), extend `Equatable` and list every field in `props`, so they're immutable and compare by value. `Equatable` comes from Foundations, which re-exports it: never add `equatable` to a micro app's `pubspec.yaml`.
+- `Equatable.toString` prints every prop in debug builds, so a type that holds a token, a password, or personal data overrides `toString` to show only what's present.
+
+```dart
+// lib/src/data/models/accounts_balance_model.dart
+final class AccountsBalanceModel extends Equatable {
+  const AccountsBalanceModel({required this.accountId, required this.amountCents});
+
+  factory AccountsBalanceModel.fromJson(Map<String, Object?> json) => AccountsBalanceModel(
+    accountId: switch (json['account_id']) {
+      final String value when value.isNotEmpty => value,
+      _ => throw const FormatException('AccountsBalanceModel: account_id is missing or empty'),
+    },
+    amountCents: switch (json['amount_cents']) {
+      final int value => value,
+      _ => throw const FormatException('AccountsBalanceModel: amount_cents is not an integer'),
+    },
+  );
+
+  final String accountId;
+  final int amountCents;
+
+  Map<String, Object?> toJson() => {'account_id': accountId, 'amount_cents': amountCents};
+
+  AccountsBalance toEntity() => AccountsBalance(accountId: accountId, amountCents: amountCents);
+
+  @override
+  List<Object?> get props => [accountId, amountCents];
+}
+```
 
 ### Tests
 

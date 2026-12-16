@@ -41,7 +41,7 @@ dependencies:
       ref: core_kit-v0.1.0
 ```
 
-- `core_kit` depends on the Core beside it by path, so this brings the Core of the same commit. At `core_kit-v0.1.0`, that is Core's package as released in `v0.1.0`.
+- `core_kit` depends on the Core beside it by path, so this brings the Core of the same commit. At `core_kit-v0.1.0`, that is Core's package as released in `v0.2.0`.
 - The host keeps no `core` dependency of its own. Core at another tag can't be resolved next to the Core that `core_kit` brings, and `flutter pub get` fails (FR-053).
 - Examples that don't need sign-in keep depending on `core` by its own tag.
 
@@ -54,18 +54,18 @@ extension CoreKitAuth on CoreConfiguration {
   ///
   /// Parameters:
   /// * [dataSource] - Optional backend for the auth micro app; defaults to
-  ///   an [AuthDemoBackendDataSource], which the production environment refuses.
+  ///   an [AuthDemoRemoteDataSource], which the production environment refuses.
   ///
   /// Throws a [CoreKitAuthConflictException] when this configuration already
   /// has a session stream, a sign-in path, or a micro app with the id `auth`.
-  CoreConfiguration withAuth({AuthBackendDataSource? dataSource});
+  CoreConfiguration withAuth({AuthRemoteDataSource? dataSource});
 }
 ```
 
 | # | Rule | Requirement |
 |---|------|-------------|
 | K1 | Collects every conflict first (K5), and throws if there is any. | FR-055 |
-| K2 | Creates `AuthMicroApp(dataSource: dataSource ?? AuthDemoBackendDataSource())`. | FR-054, US6 scenario 5 |
+| K2 | Creates `AuthMicroApp(dataSource: dataSource ?? AuthDemoRemoteDataSource())`. | FR-054, US6 scenario 5 |
 | K3 | Returns `copyWith` with `microApps: [auth, ...microApps]`, `sessionChanges: auth.sessionChanges`, `signInPath: auth.signInPath`, `appWrappers: [CoreKitAuthLifecycleWatcher.wrapperFor(auth), ...appWrappers]`, and `apiInterceptors: [...apiInterceptors, CoreKitAuthInterceptor(auth.apiCallInterceptor)]`. Every other field stays as given. | FR-054, US6 scenario 1 |
 | K4 | It doesn't start anything: the host still calls `CoreBootstrap.run`. | spec 003 R28 |
 | K5 | Conflicts: `sessionChanges != null`, `signInPath != null`, or any micro app whose `id` is `auth`. A second `.withAuth()` hits all three. | FR-055, US6 scenario 4 |

@@ -13,7 +13,7 @@
 ### Session 2026-12-11
 
 - Q: Besides the repository, the submodule, and an example that starts Core, what does this feature deliver? → A: Working sign-in: the auth micro app as spec 003 designed it, with a sign-in screen, the tokens in its own secure store, a session that survives restarts, expiry checks on every return to the foreground and before each call, the access token added to each call, and sign-out with revocation. The example wires Core itself. *(Changed on 2026-12-14: `core_kit` is part of this feature; see Session 2026-12-14.)*
-- Q: How do users sign in? → A: "A username and password screen in the auth micro app. It should have an demo datasource implementations (it should use clean architecture). A real implementation won't be cover". The auth micro app follows clean architecture, and its backend data source has only a demo implementation in this feature. A real backend implementation comes later (FR-007, FR-023, FR-024).
+- Q: How do users sign in? → A: "A username and password screen in the auth micro app. It should have an demo datasource implementations (it should use clean architecture). A real implementation won't be cover". The auth micro app follows clean architecture, and its remote data source has only a demo implementation in this feature. A real backend implementation comes later (FR-007, FR-023, FR-024).
 - Q: Which real backend does the example sign in against? → A: None. The demo data source answers in its place (FR-024, FR-050).
 
 ### Session 2026-12-14
@@ -27,12 +27,14 @@
 
 ### Session 2026-12-15
 
-- Q: Should the auth micro app's tests copy fakes of Foundations' capabilities, or use Core? → A: "is this truly needed, core should be used instead", and "what about if we use the core as dev_dep" (tasks review). Core `v0.1.0` is a development dependency of `auth_microapp`. Tests that need a host start the real Core as an example host, with Core's own telemetry recording every output and in-memory stores registered through `CoreConfiguration.overrides`. The runtime rule is unchanged: only Flutter and Foundations at runtime, and no Core import under `lib/` (FR-005, FR-064, SC-006).
-- Q: Where does `core_kit` live? → A: "core_kit is an internal core package project", then "inside core package, add a packages folder and a core_kit subfolder" (implementation of the setup phase). `core_kit` is a package at `packages/core_kit/` in Core's repository, not a repository or submodule of its own. It depends on the Core beside it by path, and is released with tags `core_kit-vX.Y.Z` in Core's repository. Core's own package stays as released in `v0.1.0` (FR-051, FR-052, FR-053, FR-066, SC-011).
+- Q: Should the auth micro app's tests copy fakes of Foundations' capabilities, or use Core? → A: "is this truly needed, core should be used instead", and "what about if we use the core as dev_dep" (tasks review). Core is a development dependency of `auth_microapp` (`v0.1.0` then; `v0.2.0` since 2026-12-16). Tests that need a host start the real Core as an example host, with Core's own telemetry recording every output and in-memory stores registered through `CoreConfiguration.overrides`. The runtime rule is unchanged: only Flutter and Foundations at runtime, and no Core import under `lib/` (FR-005, FR-064, SC-006).
+- Q: Where does `core_kit` live? → A: "core_kit is an internal core package project", then "inside core package, add a packages folder and a core_kit subfolder" (implementation of the setup phase). `core_kit` is a package at `packages/core_kit/` in Core's repository, not a repository or submodule of its own. It depends on the Core beside it by path, and is released with tags `core_kit-vX.Y.Z` in Core's repository. Core's own package stays as released, apart from the Foundations pin moved on 2026-12-16 (FR-051, FR-052, FR-053, FR-066, SC-011).
 
 ### Session 2026-12-16
 
-- Q: Should `core_kit` be released with its own `core_kit-vX.Y.Z` tags in Core's repository, or as a new Core version, such as `v0.2.0`? → A: "Keep core_kit tags". `core_kit` has its own tags, starting at `core_kit-v0.1.0`, and Core's `vX.Y.Z` tags keep meaning Core's package, which gets no release in this feature (FR-051, FR-066).
+- Q: Should `core_kit` be released with its own `core_kit-vX.Y.Z` tags in Core's repository, or as a new Core version, such as `v0.2.0`? → A: "Keep core_kit tags". `core_kit` has its own tags, starting at `core_kit-v0.1.0`, and Core's `vX.Y.Z` tags keep meaning Core's package (FR-051, FR-066).
+- Q: How do entities and models relate in the auth micro app's clean architecture? → A: "entities are the bridge between data models (coming from datasources) and the presentation layer. Model should have fromJson y toJson. Entities, extending from equatable o freezed to ensure immutability." (Phase 2 review.) Every data-layer model ends in `Model`, lives in `data/models/`, and has `fromJson` and `toJson`. The repository turns models into entities, and only entities reach the domain and presentation layers. Entities, and the other value types, extend Equatable (chosen over freezed: no code generation). Earlier in the same review, the backend contract was renamed `AuthRemoteDataSource` and its answer `AuthTokenModel` (FR-007, FR-023).
+- Q: The auth micro app may depend only on Flutter and Foundations at runtime. How does Equatable reach it? → A: "Re-export from Foundations". Foundations `v0.6.0` pins `equatable` exactly and re-exports it unchanged, as it does `switchable_state`, so every micro app resolves one version and keeps two runtime dependencies. Core `v0.2.0` moves its Foundations pin to `v0.6.0` and changes nothing else; the auth micro app moves to both (FR-005, FR-045, FR-066, SC-011).
 
 ## User Scenarios & Testing *(mandatory)*
 
@@ -175,7 +177,7 @@ Every micro app in that host gets the session, and every call gets the token. `c
 
 ### User Story 7 - Replace the demo data source without touching the rest (Priority: P3)
 
-The auth micro app follows clean architecture. Its domain (the session rules and use cases) and its presentation (the sign-in screen and the API call interceptor) don't depend on how the backend is reached. A later feature adds a real backend data source by implementing the same contract, and the host chooses it when it creates the auth micro app.
+The auth micro app follows clean architecture. Its domain (the session rules and use cases) and its presentation (the sign-in screen and the API call interceptor) don't depend on how the backend is reached. A later feature adds a real remote data source by implementing the same contract, and the host chooses it when it creates the auth micro app.
 
 **Why this priority**: The demo data source is temporary. The structure that makes it replaceable matters for the next feature, not for the first sign-in.
 
@@ -184,8 +186,8 @@ The auth micro app follows clean architecture. Its domain (the session rules and
 **Acceptance Scenarios**:
 
 1. **Given** the package, **When** its layers are checked, **Then** the domain depends only on itself and Foundations' value types, **And** neither the domain nor the presentation layer depends on the demo data source or any other data source implementation.
-2. **Given** a second implementation of the backend data source contract, **When** the auth micro app is created with it, **Then** every domain and presentation test passes unchanged.
-3. **Given** an implementation of the backend data source contract, **When** it answers a sign-in or a renewal, **Then** it gives the access token, the refresh token, each token's lifetime in seconds, and the user's identity, **And** the auth micro app computes each expiry from its lifetime when the answer arrives.
+2. **Given** a second implementation of the remote data source contract, **When** the auth micro app is created with it, **Then** every domain and presentation test passes unchanged.
+3. **Given** an implementation of the remote data source contract, **When** it answers a sign-in or a renewal, **Then** it gives the access token, the refresh token, each token's lifetime in seconds, and the user's identity, **And** the auth micro app computes each expiry from its lifetime when the answer arrives.
 
 ---
 
@@ -237,16 +239,21 @@ The auth micro app follows clean architecture. Its domain (the session rules and
 
 #### Dependencies and structure
 
-- **FR-005**: The `auth_microapp` package's runtime dependencies MUST be only the Flutter SDK and Foundations, by release tag (`v0.5.0`). Development-only dependencies are allowed, including Core (`v0.1.0`), so the tests run the micro app on the real Core. An automated test MUST fail when another runtime dependency appears, or when a file under `lib/` imports Core, `core_kit`, or another micro app.
+- **FR-005**: The `auth_microapp` package's runtime dependencies MUST be only the Flutter SDK and Foundations, by release tag (`v0.6.0`, which re-exports Equatable). Development-only dependencies are allowed, including Core (`v0.2.0`), so the tests run the micro app on the real Core. An automated test MUST fail when another runtime dependency appears, or when a file under `lib/` imports Core, `core_kit`, or another micro app.
 - **FR-006**: Everything the auth micro app needs from the platform MUST come through the Foundations capabilities that the host registers under its id: calls, storage, logging, analytics, crash reporting, navigation, app information, and inter-module communication.
 - **FR-007**: The package MUST follow clean architecture, in three layers:
   - **domain**: the session and token entities, the repository contract, and the use cases (sign in, restore, renew, check the expiry, and sign out);
-  - **data**: the backend data source contract and its demo implementation, the local store of the session over Foundations' secure store, and the repository implementation;
+  - **data**: the remote data source contract and its demo implementation, the models, the local store of the session over Foundations' secure store, and the repository implementation;
   - **presentation**: the sign-in screen and its state, and the API call interceptor.
 
   The domain MUST depend only on itself and Foundations' value types. Neither the domain nor the presentation layer may depend on a data source implementation. An automated test MUST check these rules.
+
+  Entities are the bridge between the models that data sources return and the presentation layer:
+  - every data-layer model is named `…Model`, lives in `data/models/`, and has `fromJson` and `toJson`;
+  - the repository turns models into entities, and entities into models, so no model reaches the domain or the presentation layer;
+  - entities, and the other value types, extend Equatable, from Foundations, so they're immutable and compare by value. A type that holds a token, a password, or personal data overrides `toString`.
 - **FR-008**: The auth micro app MUST implement no Foundations capability contract. It implements `MicroApp`, the endpoint provider contracts it offers, and its own internal contracts.
-- **FR-009**: The host MUST choose the backend data source when it creates the auth micro app.
+- **FR-009**: The host MUST choose the remote data source when it creates the auth micro app.
 
 #### The micro app
 
@@ -281,11 +288,11 @@ The auth micro app follows clean architecture. Its domain (the session rules and
 - **FR-021**: The screen MUST keep its state through the state-management contract that Foundations re-exports, so it works with whichever adapter the host picks.
 - **FR-022**: After a successful sign-in, the auth micro app MUST publish the signed-in state, and MUST NOT navigate. Core's guard takes the user to the location they asked for, or to the initial location.
 
-#### Backend data source and its demo implementation
+#### Remote data source and its demo implementation
 
-- **FR-023**: The data layer MUST define the backend data source contract: sign in with a username and a password, renew with a refresh token, and revoke the tokens.
+- **FR-023**: The data layer MUST define the remote data source contract: sign in with a username and a password, renew with a refresh token, and revoke the tokens.
   - Each call answers with a result and never throws.
-  - A successful sign-in gives the access token, the refresh token, each token's lifetime in seconds, and the user's identity details.
+  - A successful sign-in gives the access token, the refresh token, each token's lifetime in seconds, and the user's identity details, as a token model that reads and writes the JSON of an OAuth 2.0 token response.
   - A successful renewal gives the same, except that the refresh token and its lifetime may be absent. When they are, the current refresh token and its expiry stay.
   - Every other outcome is an exception whose type says what happened: wrong credentials, a locked account, an unreachable backend, a rejected token, or a backend error.
 - **FR-024**: This feature MUST ship one implementation of that contract: the demo data source, which answers without any network call. A real backend implementation is out of scope.
@@ -334,7 +341,7 @@ The auth micro app follows clean architecture. Its domain (the session rules and
 
 #### The auth micro app's example
 
-- **FR-045**: The example MUST be a runnable app for Android and iOS. It depends on the auth micro app by path, on Core by release tag (`v0.1.0`), and on the state-management adapter it picks.
+- **FR-045**: The example MUST be a runnable app for Android and iOS. It depends on the auth micro app by path, on Core by release tag (`v0.2.0`), and on the state-management adapter it picks.
 - **FR-046**: The example MUST start through Core's single bootstrap as an example host. It passes no implementation of analytics, crash reporting, logging, or feature flags, so Core's defaults log what the auth micro app sends.
 - **FR-047**: The example MUST wire the auth micro app into Core's configuration itself, the way `core_kit`'s `.withAuth()` does:
   - the auth micro app first among the micro apps;
@@ -387,15 +394,16 @@ The auth micro app follows clean architecture. Its domain (the session rules and
 
 - **FR-062**: Every public declaration of the auth micro app and `core_kit` MUST have documentation in the house style that the container's `CLAUDE.md` describes. The analyzer and the documentation generator MUST report 0 issues in the auth micro app, its example, `core_kit`, and Core with `core_kit` beside it.
 - **FR-063**: Each README MUST explain what its package owns and how a host uses it.
-  - The auth micro app's README MUST also list the demo accounts and the demo usernames for each error, explain how to run the example, and say that a real backend data source comes later.
+  - The auth micro app's README MUST also list the demo accounts and the demo usernames for each error, explain how to run the example, and say that a real remote data source comes later.
   - `core_kit`'s README MUST show the one-call integration.
 - **FR-064**: Both packages MUST include automated tests for every behavior this specification defines. The tests are written in Gherkin notation. Tests that need a host start the real Core with in-memory stores through its overrides; the few fakes Core can't provide are kept in `test/`.
 - **FR-065**: Names MUST follow the house rules:
   - error types end in `Exception` and live in `lib/src/exceptions/`;
   - classifications say "type", not "kind";
   - names are scoped to their feature.
-- **FR-066**: This feature MUST NOT change Foundations or the Core package. It ships against Foundations `v0.5.0` and Core `v0.1.0` as they were released:
-  - Core's `lib/`, `pubspec.yaml`, and `test/` don't change, and Core gets no new `vX.Y.Z` release;
+- **FR-066**: This feature MUST change Foundations and the Core package only to deliver Equatable. It ships against Foundations `v0.6.0` and Core `v0.2.0`:
+  - Foundations `v0.6.0` adds `equatable`, pinned exactly and re-exported unchanged, and changes nothing else;
+  - Core `v0.2.0` moves its Foundations pin from `v0.5.0` to `v0.6.0`, with its changelog and the test that checks the pin. Its `lib/` doesn't change, and nothing else in its `pubspec.yaml` or `test/` changes after `v0.2.0`;
   - Core's repository gains only `packages/core_kit/`, an analyzer exclusion so that Core's own analysis skips the nested package, and a README section that points hosts to `core_kit`.
 
 ### Key Entities
@@ -405,7 +413,7 @@ The auth micro app follows clean architecture. Its domain (the session rules and
 - **Tokens**: The access token and the refresh token, each with the moment it expires, computed from its lifetime when the answer arrived. A renewal replaces the access token, and also the refresh token when the backend sends a new one.
 - **Stored session**: The tokens and the user's identity, kept in the auth micro app's secure store under its declared keys. The session is restored from it at startup.
 - **Session state and user identity**: Foundations' signed-in and signed-out states. The identity holds an opaque user id and an optional display name and email address, and never a token.
-- **Backend data source**: The contract through which the auth micro app signs in, renews, and revokes. Its demo implementation knows the demo accounts and answers without a network.
+- **Remote data source**: The contract through which the auth micro app signs in, renews, and revokes. Its demo implementation knows the demo accounts and answers without a network.
 - **Demo account**: A documented username and password that the demo data source accepts, with its identity. Other documented demo usernames reproduce errors.
 - **Expiry check**: The auth micro app's check of the refresh token's expiry, which ends the session when it has passed.
 - **Lifecycle widget**: `core_kit`'s app wrapper, the top-level widget around every screen, that runs the expiry check on every return to the foreground.
@@ -424,18 +432,18 @@ The auth micro app follows clean architecture. Its domain (the session rules and
 - **SC-004**: The auth micro app publishes its first session state within 1 second of its initialization on a mid-range phone, so Core's 5-second wait for the first state never runs out in the example.
 - **SC-005**: Across both packages' full test suites, 0 recorded outputs contain a demo password or a token. Recorded outputs are log records, console lines, analytics events, crash reports, session states, inter-module answers, and on-screen messages.
 - **SC-006**: The auth micro app package has exactly 2 runtime dependencies, Flutter and Foundations, and 0 of its files under `lib/` import Core.
-- **SC-007**: Adding a second backend data source changes 0 files in the domain and presentation layers, as a test-only implementation proves.
+- **SC-007**: Adding a second remote data source changes 0 files in the domain and presentation layers, as a test-only implementation proves.
 - **SC-008**: When several calls start at once with an access token that needs renewal, exactly 1 renewal happens.
 - **SC-009**: Every acceptance scenario in this specification has at least one automated test. The analyzer and the documentation generator report 0 issues in the auth micro app, its example, `core_kit`, and Core.
 - **SC-010**: The sign-in screen passes the accessibility guideline checks (labeled controls, 48-by-48 touch targets, and contrast), and nothing is cut off or overlaps at 200% text size.
-- **SC-011**: The feature ships with 0 changes to Foundations, and 0 changes to Core's `lib/`, `pubspec.yaml`, and `test/` between Core's `v0.1.0` and `core_kit-v0.1.0` tags.
+- **SC-011**: The feature changes Foundations only by delivering `equatable` (`v0.5.0` to `v0.6.0`), and Core only by moving its Foundations pin (`v0.1.0` to `v0.2.0`), with 0 changes to Core's `lib/`. Core's `lib/`, `pubspec.yaml`, and `test/` have 0 changes between the `v0.2.0` and `core_kit-v0.1.0` tags.
 - **SC-012**: After a sign-out from any micro app, the user sees the sign-in screen within 2 seconds, whether or not the revocation succeeds.
 - **SC-013**: A host adds sign-in with exactly 1 dependency change, `core_kit` in place of Core, and 1 call, `.withAuth()`, with no other import, as `core_kit`'s tests prove.
 
 ## Assumptions
 
 - **Scope**: This feature builds the auth micro app and its example in a new repository, added to the container as a submodule, and `core_kit` as a package inside Core's repository. It changes neither Foundations nor the Core package. The App Shell, Home, Accounts, and Transfers adopt `core_kit` in their own features. Their repositories hold only a README today.
-- **Real backend**: A real backend data source is a later feature.
+- **Real backend**: A real remote data source is a later feature.
   - The data source contract follows the shape of an OAuth 2.0 token response (the access token, the refresh token, and lifetimes in seconds, with the refresh token optional on a renewal), so either an OAuth 2.0 backend or a custom one fits it.
   - Core's API client reaches only paths under the environment's base address, so a real implementation expects the sign-in, renewal, and revocation endpoints on that backend.
 - **The demo data source and spec 003's rule against mocked backends**: Spec 003's FR-079, under which Core offers no mocked backend responses, still holds. The demo data source belongs to the auth micro app, replaces only the auth micro app's own backend calls, and the production environment refuses it. It remembers the refresh tokens it retired or revoked only while the app runs.

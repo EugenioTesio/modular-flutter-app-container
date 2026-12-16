@@ -43,7 +43,7 @@ cd core/packages/core_kit && flutter test test/architecture
 ```
 
 **Expect**:
-- `auth_microapp` has exactly 2 runtime dependencies, `flutter` and `foundations` at `v0.5.0`, and 0 files under `lib/` that import Core, `core_kit`, or another micro app. Core appears only under `dev_dependencies`.
+- `auth_microapp` has exactly 2 runtime dependencies, `flutter` and `foundations` at `v0.6.0`, and 0 files under `lib/` that import Core, `core_kit`, or another micro app. Core appears only under `dev_dependencies`.
 - The layer rules of [research R3](research.md#r3-clean-architecture-layout-and-the-test-that-enforces-it) hold: the domain imports only itself, `exceptions/`, and Foundations; the presentation layer imports nothing under `data/`.
 - `core_kit` depends at runtime only on `flutter`, `core` by the path `../..`, and `auth_microapp` at `v0.1.0`.
 
@@ -73,9 +73,9 @@ cd auth-microapp && flutter test
 | `presentation/session/` | rules SS1–SS5; a second listener after a cancel gets the current state after the next `initialize` (US3 scenario 7) |
 | `domain/use_cases/check_expiry_test.dart` and `micro_app/` | rules W1–W5 of the [expiry check](contracts/auth-micro-app.md#the-expiry-check) with a controlled clock (US3 scenarios 4–5) |
 | `domain/use_cases/sign_out_test.dart` and `presentation/inter_module/` | rules SO1–SO4 and the endpoint; with a revocation that never answers, `Unauthenticated()` is published within 2 s (US5, SC-012) |
-| `data/data_sources/` | rules DM1–DM8 of the [demo](contracts/backend-data-source.md#behavior) |
+| `data/data_sources/` | rules DM1–DM8 of the [demo](contracts/remote-data-source.md#behavior) |
 | `micro_app/` | the `MicroApp` contract, the production refusal, and `initialize` again after `dispose` (FR-031, FR-037) |
-| the same domain and presentation suites, run with `ScriptedBackendDataSource` | pass unchanged, with 0 domain or presentation files changed (US7, SC-007) |
+| the same domain and presentation suites, run with `ScriptedRemoteDataSource` | pass unchanged, with 0 domain or presentation files changed (US7, SC-007) |
 
 ## V5. Privacy audit (FR-058–FR-061, SC-005)
 
@@ -149,16 +149,16 @@ cd core/packages/core_kit && flutter test
 cd auth-microapp/example && flutter run --dart-define=AUTH_EXAMPLE_ENVIRONMENT=production
 ```
 
-**Expect**: no sign-in screen. Startup stops, and the example's "startup failed" screen shows Core's details, which name `AuthDemoDataSourceInProductionException` and `AuthDemoBackendDataSource`. "Try again" fails the same way. `core_kit`'s `integration/production_test.dart` proves the same for `.withAuth()` with no data source.
+**Expect**: no sign-in screen. Startup stops, and the example's "startup failed" screen shows Core's details, which name `AuthDemoDataSourceInProductionException` and `AuthDemoRemoteDataSource`. "Try again" fails the same way. `core_kit`'s `integration/production_test.dart` proves the same for `.withAuth()` with no data source.
 
-## V11. Foundations and the Core package unchanged (FR-066, SC-011)
+## V11. Foundations and the Core package change only to deliver Equatable (FR-066, SC-011)
 
 ```bash
 git diff main --stat -- foundations
 ```
 
 ```bash
-git -C core diff --stat v0.1.0 core_kit-v0.1.0 -- lib pubspec.yaml test
+git -C core diff --stat v0.2.0 core_kit-v0.1.0 -- lib pubspec.yaml test
 ```
 
 ```bash
@@ -166,9 +166,9 @@ cd core && flutter test
 ```
 
 **Expect**:
-- No output from either diff. The `foundations` pointer stays at `v0.5.0`.
-- The `core` pointer moves to `core_kit-v0.1.0`. `git -C core diff --stat v0.1.0 core_kit-v0.1.0` lists only `packages/core_kit/`, `analysis_options.yaml`, and `README.md`.
-- Core's own suites pass as they did at `v0.1.0`.
+- The `foundations` diff shows the pointer moving from `v0.5.0` to `v0.6.0`, which only adds `equatable`. No output from the Core diff.
+- The `core` pointer moves to `core_kit-v0.1.0`. `git -C core diff --stat v0.2.0 core_kit-v0.1.0` lists only `packages/core_kit/`, `analysis_options.yaml`, and `README.md`.
+- Core's own suites pass as they did at `v0.2.0`.
 
 ## Traceability
 

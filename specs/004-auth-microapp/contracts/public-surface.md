@@ -10,10 +10,11 @@ This contract covers FR-001–FR-009, FR-051–FR-053, FR-062, FR-065, FR-066, a
 |------|---------------------|------|----------|
 | `AuthMicroApp` | `final class implements MicroApp` | The micro app, and the four pieces a host passes to Core | [auth-micro-app.md](auth-micro-app.md) |
 | `AuthApiCallInterceptor` | `abstract interface class` | The interceptor a host runs before each call through Core's API client; implemented internally | [auth-micro-app.md](auth-micro-app.md#the-api-call-interceptor) |
-| `AuthBackendDataSource` | `abstract interface class` | How the auth micro app signs in, renews, and revokes | [backend-data-source.md](backend-data-source.md) |
-| `AuthTokenGrant` | `@immutable final class` | A successful sign-in or renewal | [backend-data-source.md](backend-data-source.md#authtokengrant) |
-| `AuthDemoBackendDataSource` | `final class implements AuthBackendDataSource` | The demo data source, refused in production | [backend-data-source.md](backend-data-source.md#the-demo-data-source) |
-| `AuthException`, `AuthExceptionType` | `@immutable final class implements Exception`, `enum` | Every outcome other than success | [backend-data-source.md](backend-data-source.md#authexception) |
+| `AuthRemoteDataSource` | `abstract interface class` | How the auth micro app signs in, renews, and revokes | [remote-data-source.md](remote-data-source.md) |
+| `AuthTokenModel` | `final class extends Equatable`, with `fromJson` and `toJson` | A successful sign-in or renewal, as an OAuth 2.0 token response | [remote-data-source.md](remote-data-source.md#authtokenmodel) |
+| `AuthUserModel` | `final class extends Equatable`, with `fromJson`, `toJson`, `fromEntity`, and `toEntity` | The user inside a token model | [remote-data-source.md](remote-data-source.md#authusermodel) |
+| `AuthDemoRemoteDataSource` | `final class implements AuthRemoteDataSource` | The demo data source, refused in production | [remote-data-source.md](remote-data-source.md#the-demo-data-source) |
+| `AuthException`, `AuthExceptionType` | `final class extends Equatable implements Exception`, `enum` | Every outcome other than success | [remote-data-source.md](remote-data-source.md#authexception) |
 | `AuthDemoDataSourceInProductionException` | `final class implements Exception` | Thrown by `initialize` in production with the demo | [auth-micro-app.md](auth-micro-app.md#initialize-and-dispose) |
 
 The library doesn't re-export Foundations: a host gets Foundations from Core or `core_kit`, and the auth micro app's own files import `package:foundations/foundations.dart`.
@@ -23,12 +24,12 @@ The library doesn't re-export Foundations: a host gets Foundations from Core or 
 | Section | Package | Constraint | Why |
 |---------|---------|------------|-----|
 | runtime | `flutter` | SDK | widgets |
-| runtime | `foundations` | git, tag `v0.5.0` | contracts, Design System, `switchable_state` |
+| runtime | `foundations` | git, tag `v0.6.0` | contracts, Design System, `switchable_state`, `equatable` |
 | dev | `flutter_test` | SDK | tests |
 | dev | `flutter_lints` | ^6.0.0 | lints |
 | dev | `fake_async` | ^1.3.3 | delays and timers in tests |
 | dev | `yaml` | ^3.1.4 | the dependency check reads `pubspec.yaml` |
-| dev | `core` | git, tag `v0.1.0` | the host the tests start; no file under `lib/` imports it |
+| dev | `core` | git, tag `v0.2.0` | the host the tests start; no file under `lib/` imports it |
 | dev | `switchable_state_riverpod` | ^0.2.0 | the adapter the screen tests run on |
 
 `test/architecture/dependency_rules_test.dart` fails when `dependencies` holds anything but `flutter` and `foundations` (Core under `dev_dependencies` is allowed), or when a file under `lib/` imports `package:core`, `package:core_kit`, or another micro app (FR-005, SC-006). `test/architecture/layer_rules_test.dart` checks the layers of [research R3](../research.md#r3-clean-architecture-layout-and-the-test-that-enforces-it).
@@ -51,9 +52,10 @@ auth-microapp/                          # repository modular-flutter-app-auth-mi
 │       │   ├── auth_session_keeper.dart
 │       │   └── use_cases/              # sign_in, restore_session, renew_tokens, check_expiry, sign_out
 │       ├── data/
-│       │   ├── data_sources/           # auth_backend_data_source (contract), auth_token_grant,
-│       │   │                           #   auth_demo_backend_data_source
-│       │   ├── local/                  # auth_session_local_store, auth_stored_session_codec
+│       │   ├── data_sources/           # auth_remote_data_source (contract), auth_demo_remote_data_source
+│       │   ├── models/                 # auth_token_model, auth_user_model, auth_stored_session_model
+│       │   │                           #   (every data-layer model ends in `Model`, with fromJson and toJson)
+│       │   ├── local/                  # auth_session_local_store
 │       │   └── repositories/           # auth_session_repository_impl
 │       ├── presentation/
 │       │   ├── sign_in/                # auth_sign_in_screen, auth_sign_in_form_state, auth_sign_in_controller
@@ -80,7 +82,7 @@ export 'src/exceptions/core_kit_auth_conflict_exception.dart';
 
 | Type | Role | Contract |
 |------|------|----------|
-| `CoreKitAuth` | `extension on CoreConfiguration` with `withAuth({AuthBackendDataSource? dataSource})` | [core-kit.md](core-kit.md) |
+| `CoreKitAuth` | `extension on CoreConfiguration` with `withAuth({AuthRemoteDataSource? dataSource})` | [core-kit.md](core-kit.md) |
 | `CoreKitAuthConflictException`, `CoreKitAuthConflictType` | Thrown by `.withAuth()` on a conflicting configuration | [core-kit.md](core-kit.md#conflicts) |
 
 `CoreKitAuthInterceptor` and `CoreKitAuthLifecycleWatcher` stay internal.
@@ -124,8 +126,9 @@ core/packages/core_kit/                 # in Core's repository, modular-flutter-
 
 ## Unchanged
 
-Foundations `v0.5.0` and Core's package at `v0.1.0` are used as released (FR-066, SC-011):
-- Core's `lib/`, `pubspec.yaml`, and `test/` don't change, and Core gets no new `vX.Y.Z` tag;
+Foundations and Core's package change only to deliver Equatable (FR-066, SC-011):
+- Foundations `v0.6.0` adds `equatable: 3.0.0`, pinned exactly and re-exported unchanged;
+- Core `v0.2.0` moves its Foundations pin to `v0.6.0`; its `lib/` doesn't change, and nothing in its `lib/`, `pubspec.yaml`, or `test/` changes between `v0.2.0` and `core_kit-v0.1.0`;
 - Core's repository gains `packages/core_kit/`, `packages/**` in its `analysis_options.yaml` excludes, and a `README.md` section that points hosts to `core_kit`.
 
-The container's `foundations` pointer doesn't move. Its `core` pointer moves to `core_kit-v0.1.0`.
+The container's `foundations` pointer moves to `v0.6.0`, and its `core` pointer to `core_kit-v0.1.0`.

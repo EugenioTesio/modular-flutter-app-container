@@ -4,9 +4,10 @@ The auth micro app keeps one piece of data: the stored session, in its secure st
 
 ## Shared rules
 
-- **Immutability**: entities and value types are `@immutable` `final class`es with value equality where tests compare them. `AuthMicroApp`, the session keeper, and the use cases hold state on purpose.
+- **Immutability**: entities, models, session events, and the auth micro app's exceptions are `final class`es that extend `Equatable`, re-exported by Foundations `v0.6.0`, and list their fields in `props`. `Equatable` is `@immutable`, so every field is final, and equality is by value. `AuthMicroApp`, the session keeper, and the use cases hold state on purpose ([research R21](research.md#r21-entities-and-models-equatable-through-foundations)).
+- **Entities and models**: entities are the bridge between the models that data sources return and the presentation layer. Every data-layer model is named `…Model`, lives in `data/models/`, and has `fromJson` and `toJson`. The repository turns models into entities, and back, so no model reaches the domain or the presentation layer.
 - **Exceptions**: every error type is named `…Exception`, `implements Exception`, and lives in `lib/src/exceptions/`, one file each. Data sources and use cases return `AuthException` in an `Err`. Only wiring mistakes throw: `AuthDemoDataSourceInProductionException` and `CoreKitAuthConflictException` ([research R14](research.md#r14-exceptions-and-names)).
-- **No secrets in text**: every type that holds a password or a token overrides `toString` to show only whether it's present. No type puts a password, a token, or the username in a log, an event, a report, a state, or a message (FR-058, FR-061).
+- **No secrets in text**: every type that holds a password, a token, or personal data overrides `toString` to show only whether it's present, since `Equatable.toString` prints every prop in debug builds. No type puts a password, a token, or the username in a log, an event, a report, a state, or a message (FR-058, FR-061).
 - **Time**: every expiry is an absolute UTC instant, computed as `now() + lifetime` when the answer arrives, never read from a token (FR-032, [research R7](research.md#r7-time-expiry-and-the-renewal-margin)).
 
 ## Domain
@@ -79,19 +80,29 @@ The one in-memory holder of the session, created in `AuthMicroApp`'s constructor
 
 ## Data
 
-### Token grant (`AuthTokenGrant`, public; FR-023)
+### Token model (`AuthTokenModel`, public; FR-023)
 
-What a data source gives for a successful sign-in or renewal, in the shape of an OAuth 2.0 token response.
+What a data source gives for a successful sign-in or renewal. Its JSON is an OAuth 2.0 token response, read with `AuthTokenModel.fromJson` and written with `toJson`.
 
-| Field | Type | Sign-in | Renewal |
-|-------|------|---------|---------|
-| `accessToken` | `String` | required | required |
-| `accessTokenLifetimeSeconds` | `int`, > 0 | required | required |
-| `refreshToken` | `String?` | required | optional: absent keeps the current one |
-| `refreshTokenLifetimeSeconds` | `int?`, > 0 | required with `refreshToken` | required with `refreshToken` |
-| `identity` | `UserIdentity?` | required | optional: absent keeps the stored identity |
+| Field | JSON key | Type | Sign-in | Renewal |
+|-------|----------|------|---------|---------|
+| `accessToken` | `access_token` | `String`, not empty | required | required |
+| `accessTokenLifetimeSeconds` | `expires_in` | `int`, > 0 | required | required |
+| `refreshToken` | `refresh_token` | `String?`, not empty | required | optional: absent keeps the current one |
+| `refreshTokenLifetimeSeconds` | `refresh_expires_in` | `int?`, > 0 | required with `refreshToken` | required with `refreshToken` |
+| `user` | `user` | `AuthUserModel?` | required | optional: absent keeps the stored identity |
 
-A sign-in grant without a refresh token or an identity, or a grant with a lifetime of 0 or less, is treated by the repository as `backendError` (an invalid answer).
+`fromJson` throws a `FormatException` naming the field, never the value, when a required field is missing, a token is empty, or a field has the wrong type. A sign-in token model without a refresh token or a user, or a token model with a lifetime of 0 or less, is treated by the repository as `backendError` (an invalid answer); so is a data source that throws.
+
+### User model (`AuthUserModel`, public; FR-023, FR-035)
+
+The user a backend signed in. `toEntity()` gives Foundations' `UserIdentity`, and `AuthUserModel.fromEntity` takes one, dropping its phone number and custom properties.
+
+| Field | JSON key | Type | Rules |
+|-------|----------|------|-------|
+| `userId` | `user_id` | `String` | Not empty. Opaque, stable, never an email address or a phone number. |
+| `displayName` | `display_name` | `String?` | Absent from the JSON when `null`. |
+| `email` | `email` | `String?` | Absent from the JSON when `null`. |
 
 ### Auth exception (`AuthException`, public; FR-023)
 
@@ -102,15 +113,15 @@ A sign-in grant without a refresh token or an identity, or a grant with a lifeti
 
 ### Stored session (key `auth.session`; FR-032, FR-034, FR-036)
 
-One JSON value in the auth micro app's secure store, the only key in its `storedKeys`. The format is in [research R6](research.md#r6-the-stored-session-one-key-versioned-json).
+One JSON value in the auth micro app's secure store, the only key in its `storedKeys`: the internal `AuthStoredSessionModel`, with `toEntity()` to `AuthSession` and `AuthStoredSessionModel.fromEntity`. The format is in [research R6](research.md#r6-the-stored-session-one-key-versioned-json).
 
-| Field | JSON type | Rules |
-|-------|-----------|-------|
+| JSON key | JSON type | Rules |
+|----------|-----------|-------|
 | `version` | number | `1`. Any other value is an unknown format. |
-| `accessToken`, `refreshToken` | string | Not empty. |
-| `accessTokenExpiresAt`, `refreshTokenExpiresAt` | string | UTC ISO-8601. |
-| `identity.userId` | string | Not empty. |
-| `identity.displayName`, `identity.email` | string or absent | |
+| `access_token`, `refresh_token` | string | Not empty. |
+| `access_token_expires_at`, `refresh_token_expires_at` | string | UTC ISO-8601. |
+| `user.user_id` | string | Not empty. |
+| `user.display_name`, `user.email` | string or absent | |
 
 Lifecycle:
 
@@ -122,7 +133,7 @@ Lifecycle:
 | Sign-out, expiry, rejection | Deleted before `Unauthenticated()` is published. If the delete fails, a warning is logged, and the session still ends for this run. |
 | First start after an install | Emptied by Core (spec 003 FR-059), so the user starts signed out. |
 
-### Demo data source state (`AuthDemoBackendDataSource`, public; FR-024–FR-030)
+### Demo data source state (`AuthDemoRemoteDataSource`, public; FR-024–FR-030)
 
 | Field | Type | Rules |
 |-------|------|-------|
@@ -132,7 +143,7 @@ Lifecycle:
 | retired and revoked refresh tokens | in-memory `Set<String>` | Lost when the app stops. |
 | revoked access tokens | in-memory `Set<String>` | Lost when the app stops. |
 
-The demo accounts, the usernames that reproduce outcomes, and the token format are in [contracts/backend-data-source.md](contracts/backend-data-source.md#the-demo-data-source).
+The demo accounts, the usernames that reproduce outcomes, and the token format are in [contracts/remote-data-source.md](contracts/remote-data-source.md#the-demo-data-source).
 
 ## Presentation
 
