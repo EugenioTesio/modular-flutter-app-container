@@ -4,7 +4,7 @@ The auth micro app keeps one piece of data: the stored session, in its secure st
 
 ## Shared rules
 
-- **Immutability**: the entities `AuthCredentials`, `AuthTokens`, and `AuthSession` are `final class`es that extend `Equatable`, re-exported by Foundations `v0.6.0`, list their fields in `props`, and have `copyWith`. `Equatable` is `@immutable`, so every field is final, and equality is by value. Models are plain `final class`es with final fields and no equality. Session events (`domain/events/`) and the auth micro app's exceptions are plain `final class`es with final fields and hand-written `==` and `hashCode`. `AuthMicroApp`, the session keeper, and the use cases hold state on purpose ([research R21](research.md#r21-entities-models-and-mappers-equatable-through-foundations)).
+- **Immutability**: the entities `AuthCredentials`, `AuthTokens`, and `AuthSession` are `final class`es that extend `Equatable`, re-exported by Foundations (since `v0.6.0`), list their fields in `props`, and have `copyWith`. `Equatable` is `@immutable`, so every field is final, and equality is by value. Models are plain `final class`es with final fields and no equality. Session events (`domain/events/`) and the auth micro app's exceptions are plain `final class`es with final fields and hand-written `==` and `hashCode`. `AuthMicroApp`, the session keeper, and the use cases hold state on purpose ([research R21](research.md#r21-entities-models-and-mappers-equatable-through-foundations)).
 - **Entities and models**: entities are the bridge between the models that data sources return and the presentation layer. Every data-layer model is named `…Model`, lives in `data/models/`, and has `fromJson` and `toJson`. Mappers in `domain/mappers/` (`AuthUserMapper`, `AuthStoredSessionMapper`) turn models into entities, and back, with `toEntity` and `fromEntity`; the repository calls them, so no model reaches the presentation layer.
 - **Exceptions**: every error type is named `…Exception`, `implements Exception`, and lives in `lib/src/exceptions/`, one file each. Data sources and use cases return `AuthException` in an `Err`. Only wiring mistakes throw: `AuthDemoDataSourceInProductionException` and `CoreKitAuthConflictException` ([research R14](research.md#r14-exceptions-and-names)).
 - **No secrets in text**: every type that holds a password, a token, or personal data overrides `toString` to show only whether it's present, since `Equatable.toString` prints every prop in debug builds, and models keep the same presence-only description. No type puts a password, a token, or the username in a log, an event, a report, a state, or a message (FR-058, FR-061).
@@ -167,7 +167,9 @@ Declared as `AppState.grouped` and owned by the sign-in route's `StateScope.grou
                                            └─ unreachable, backendError ──▶ idle + message, both fields kept
 ```
 
-### API call interceptor outcomes (`AuthApiCallInterceptor`; FR-039, FR-040)
+### API call interceptor outcomes (`AuthApiCallInterceptor`, which implements Foundations' `ApiCallInterceptor`; FR-039, FR-040)
+
+Before the call (`onRequest`); "goes on" is `handler.next(call)`, and "stopped" is `handler.reject(…)`:
 
 | Session condition when a call starts | Outcome for the call | Session |
 |--------------------------------------|----------------------|---------|
@@ -182,6 +184,20 @@ Declared as `AppState.grouped` and owned by the sign-in route's `StateScope.grou
 | Renewal `backendError` | stopped with its `ApiException`, or `serverError` | stays signed in |
 
 Concurrent calls that need a renewal share one in-flight renewal (SC-008).
+
+When a sent call fails (`onError`); "passed on" is `handler.next(exception)`:
+
+| Condition when the call failed | Outcome for the call | Session |
+|--------------------------------|----------------------|---------|
+| The owner is `auth`, the exception isn't `unauthorized`, or the call is already a retry | passed on | unchanged |
+| The call got no token from the interceptor, or the epoch changed since | passed on | unchanged |
+| `unauthorized`, refresh token expired | passed on | ends with reason `expired` |
+| `unauthorized`, another call already renewed the access token | `handler.retry()`, no renewal | unchanged |
+| `unauthorized`, renewal succeeds | `handler.retry()`; the retry carries the new token | stays signed in |
+| `unauthorized`, renewal rejected | passed on | ends with reason `rejected` |
+| `unauthorized`, renewal `unreachable`, `backendError`, or discarded | passed on | unchanged |
+
+A retry that fails goes to the caller: Core sends a call again at most once.
 
 ### Sign-out endpoint (`/auth/v1/sign-out`; FR-042)
 
@@ -216,7 +232,7 @@ Concurrent calls that need a renewal share one in-flight renewal (SC-008).
 | `sessionChanges` | `null` | `auth.sessionChanges` |
 | `signInPath` | `null` | `/auth/sign-in` |
 | `appWrappers` | `[w1, w2]` | `[CoreKitAuthLifecycleWatcher.wrapperFor(auth), w1, w2]` (outermost first) |
-| `apiInterceptors` | `[i1, i2]` | `[i1, i2, CoreKitAuthInterceptor]` (runs last) |
+| `apiInterceptors` | `[i1, i2]` | `[i1, i2, auth.apiCallInterceptor]` (runs last, as it is) |
 | every other field | as given | unchanged |
 
 ## Lifecycle of an `AuthMicroApp`

@@ -15,10 +15,10 @@ Every open question in the plan's Technical Context is resolved here. Each entry
   - The auth repository was created on 2026-12-15, after the user approved it. It starts with a `main` that holds only the development files (R19).
   - The feature's work goes on a `004-auth-microapp` branch in the auth repository, and later in Core's repository for `core_kit`, each merged by pull request, as spec 003 did in `core`.
   - Release order:
-    1. Foundations `v0.6.0`, then Core `v0.2.0`, which only deliver Equatable ([R21](#r21-entities-models-and-mappers-equatable-through-foundations));
+    1. Foundations `v0.6.0`, then Core `v0.2.0`, which only deliver Equatable ([R21](#r21-entities-models-and-mappers-equatable-through-foundations)), then Foundations `v0.7.0` and Core `v0.3.0`, which add and run the API call interceptor contract ([R22](#r22-the-api-call-interceptor-contract-in-foundations));
     2. `auth_microapp` `v0.1.0`, once its tests and its example pass;
-    3. `core_kit-v0.1.0`, a tag on Core's `main` once `core_kit`'s pull request merges. Core's package doesn't change after `v0.2.0`, so `core_kit` gets no Core release of its own;
-    4. the container, in one pull request on `004-auth-microapp`: the `foundations` pointer at `v0.6.0`, the `auth-microapp` submodule at its release commit, the `core` pointer moved to `core_kit-v0.1.0`, and the `CLAUDE.md` change (R20).
+    3. `core_kit-v0.1.0`, a tag on Core's `main` once `core_kit`'s pull request merges. Core's package doesn't change after `v0.3.0`, so `core_kit` gets no Core release of its own;
+    4. the container, in one pull request on `004-auth-microapp`: the `foundations` pointer at `v0.7.0`, the `auth-microapp` submodule at its release commit, the `core` pointer moved to `core_kit-v0.1.0`, and the `CLAUDE.md` change (R20).
 - **Rationale**:
   - The submodule path follows the existing `home-microapp`, `accounts-microapp`, and `transfers-microapp`.
   - `core_kit` is in Core's repository by the user's decision (2026-12-15): "core_kit is an internal core package project", then "inside core package, add a packages folder and a core_kit subfolder". It ships with the Core it wraps, which it reaches by path (R2), so one dependency gives a host a matching pair.
@@ -38,12 +38,12 @@ Every open question in the plan's Technical Context is resolved here. Each entry
 
   | Package | Runtime dependencies | Development dependencies |
   |---------|----------------------|--------------------------|
-  | `auth_microapp` | `flutter` (SDK), `foundations` by git tag `v0.6.0` | `flutter_test`, `flutter_lints` ^6.0.0, `fake_async` ^1.3.3, `yaml` ^3.1.4, `core` by git tag `v0.2.0` (the host the tests start), `switchable_state_riverpod` ^0.2.0, `switchable_state_bloc` ^0.2.0 (the keeper and publisher tests also run on Cubit, R5) |
-  | `auth_microapp` example | `auth_microapp` by path (`..`), `core` by git tag `v0.2.0`, `switchable_state_riverpod` ^0.2.0 | `flutter_test`, `flutter_lints` |
+  | `auth_microapp` | `flutter` (SDK), `foundations` by git tag `v0.7.0` | `flutter_test`, `flutter_lints` ^6.0.0, `fake_async` ^1.3.3, `yaml` ^3.1.4, `core` by git tag `v0.3.0` (the host the tests start), `switchable_state_riverpod` ^0.2.0, `switchable_state_bloc` ^0.2.0 (the keeper and publisher tests also run on Cubit, R5) |
+  | `auth_microapp` example | `auth_microapp` by path (`..`), `core` by git tag `v0.3.0`, `switchable_state_riverpod` ^0.2.0 | `flutter_test`, `flutter_lints` |
   | `core_kit` | `flutter` (SDK), `core` by path (`../..`), `auth_microapp` by git tag `v0.1.0` | `flutter_test`, `flutter_lints`, `fake_async`, `yaml`, `switchable_state_riverpod` |
   | a host that needs sign-in | `core_kit` by git, with `path: packages/core_kit` and a `core_kit-vX.Y.Z` ref, in place of `core` | |
 
-  - `foundations` `v0.5.0` and `core` `v0.1.0` exist on GitHub (checked 2026-12-14). Core pins the same Foundations tag, so one copy resolves everywhere. On 2026-12-16 both move, to `v0.6.0` and `v0.2.0`, to deliver Equatable (R21). Until those tags exist, git-ignored `pubspec_overrides.yaml` files point Core to `../foundations`, and the auth micro app and its example to the Foundations and Core checkouts beside them.
+  - `foundations` `v0.5.0` and `core` `v0.1.0` exist on GitHub (checked 2026-12-14). Core pins the same Foundations tag, so one copy resolves everywhere. On 2026-12-16 both move, to `v0.6.0` and `v0.2.0`, to deliver Equatable (R21), and on 2026-12-17 again, to `v0.7.0` and `v0.3.0`, for the API call interceptor contract (R22). Until those tags exist, git-ignored `pubspec_overrides.yaml` files point Core to `../foundations`, and the auth micro app and its example to the Foundations and Core checkouts beside them.
   - `core_kit` reaches Core by path, `../..`, so it always builds against the Core of its own commit. A host that depends on `core_kit` by git gets that Core with it: pub resolves the path inside the same repository and ref (checked with `dart pub get` on 2026-12-15).
   - A host that also depends on `core` at its own tag fails to resolve, because pub sees two sources for `core` (checked on 2026-12-15). So a host depends on one or the other (FR-053).
   - Until `auth_microapp` `v0.1.0` exists, `core_kit` develops against a git-ignored `pubspec_overrides.yaml` that points `auth_microapp` to `../../../auth-microapp`, as Core did with Foundations (spec 003 R2). Core's `.gitignore` already ignores that file at any depth. The release removes nothing from `pubspec.yaml`; the override file is never committed.
@@ -101,7 +101,7 @@ Every open question in the plan's Technical Context is resolved here. Each entry
     | `sessionChanges` | `Stream<SessionState>` | `CoreConfiguration.sessionChanges` |
     | `signInPath` | `String` (`/auth/sign-in`) | `CoreConfiguration.signInPath` |
     | `checkSessionExpiry()` | `Future<void> Function()` | run by `core_kit`'s lifecycle watcher, first in `CoreConfiguration.appWrappers` (R9) |
-    | `apiCallInterceptor` | `AuthApiCallInterceptor` | wrapped in a `CoreApiInterceptor`, last in `CoreConfiguration.apiInterceptors` |
+    | `apiCallInterceptor` | `ApiCallInterceptor` (Foundations) | listed as it is, last in `CoreConfiguration.apiInterceptors` (R22) |
 
   - `initialize`, in order:
     1. read the context;
@@ -188,8 +188,8 @@ Every open question in the plan's Technical Context is resolved here. Each entry
 ## R8. The API call interceptor: one renewal at a time, and late renewals discarded
 
 - **Decision**:
-  - `AuthApiCallInterceptor.onRequest({required String? owner, required Map<String, String> headers})` returns `Future<Result<void, ApiException>>`. It writes the `Authorization` header into the map it's given and never returns a token, so a token reaches only the outgoing call (FR-040).
-  - Rules, in order:
+  - The internal `AuthApiCallInterceptor` implements Foundations' `ApiCallInterceptor` (R22). Its `onRequest(call, handler)` writes the `Authorization` header into `call.headers`, then calls `handler.next(call)`, or stops the call with `handler.reject(exception)`. It never returns a token, so a token reaches only the outgoing call (FR-040). It remembers, in an `Expando<int>` keyed by the call, the session epoch in which it gave each call a token.
+  - Rules before the call, in order:
     1. `owner == 'auth'`: go on unchanged (FR-039).
     2. Wait for the current restore.
     3. Signed out: go on without a token.
@@ -208,8 +208,12 @@ Every open question in the plan's Technical Context is resolved here. Each entry
     - `unreachable`: stop the call with the renewal's `ApiException` when it carries one, else `noConnectivity`, and keep the session. The next call tries again.
     - `backendError`: stop the call with the renewal's `ApiException` when it carries one, else `serverError`, and keep the session.
   - A renewal whose new tokens can't be written to the secure store keeps them in memory for this run, with the warning and handled error of FR-036.
+  - **A `401` after the call** (`onError`, user, 2026-12-17: "Renew and retry once"). The exception goes on with `handler.next` unless the call is another micro app's, failed with `unauthorized`, isn't already a retry, and got its token from this interceptor in the current epoch. Then:
+    1. Refresh token expired: end the session with reason `expired`, and pass the `401` on.
+    2. The session's access token is no longer the one the call carried, because another call renewed it: `handler.retry()`, with no renewal.
+    3. Otherwise renew, through the same one-at-a-time renewal. Success: `handler.retry()`, and Core sends the call again, through `onRequest`, with the new token. A rejected renewal ends the session; it, an unreachable one, and a discarded one pass the `401` on.
 - **Rationale**:
-  - Writing into the call's headers keeps the token inside the auth micro app and the outgoing call. `core_kit`'s adapter passes `CoreApiCall.headers` straight through.
+  - Writing into the call's headers keeps the token inside the auth micro app and the outgoing call. Core sends `ApiCall.headers` as they are.
   - The epoch is the simplest way to tie a renewal to the session that started it, without cancelling futures the data source doesn't support.
 - **Alternatives considered**:
   - Returning the header value to the adapter. Rejected: the token would pass through code outside the auth micro app.
@@ -358,11 +362,11 @@ Every open question in the plan's Technical Context is resolved here. Each entry
   - `lib/main.dart`:
     - reads the environment from `--dart-define=AUTH_EXAMPLE_ENVIRONMENT=development|staging|production`, development by default;
     - creates `AuthMicroApp(stateAdapter: stateAdapter)`, with the same `RiverpodStateAdapter` it gives Core. The auth micro app brings its own demo data source, with 60-second access tokens and 5-minute refresh tokens (R4);
-    - runs `CoreBootstrap.run` with `CoreHostType.example`. It wires the auth micro app the way `.withAuth()` does: first in `microApps`, its stream and sign-in path, `ExampleAuthLifecycleWatcher.wrapperFor(auth)` first in `appWrappers`, and `ExampleAuthInterceptor(auth.apiCallInterceptor)` last in `apiInterceptors` (FR-047). It passes no telemetry implementations (FR-046).
+    - runs `CoreBootstrap.run` with `CoreHostType.example`. It wires the auth micro app the way `.withAuth()` does: first in `microApps`, its stream and sign-in path, `ExampleAuthLifecycleWatcher.wrapperFor(auth)` first in `appWrappers`, and `auth.apiCallInterceptor`, as it is, as the only entry of `apiInterceptors` (FR-047, R22). It passes no telemetry implementations (FR-046).
   - `environmentValues` gives every environment `CoreEnvironmentValues(baseUrl: Uri.parse('https://api.auth-example.invalid'))`. The `.invalid` top-level domain never resolves, so the test call reaches no server and shows a `noConnectivity` exception, after Core has logged the call with its `Authorization` header masked (FR-048, FR-050).
   - `lib/sample/`: `SampleMicroApp` (id `sample`), with one route, `/sample`, that needs sign-in and is the initial location. The screen shows the identity from its session context, sends `GET /me` through its API client and shows the outcome, and signs out by requesting `/auth/v1/sign-out` (FR-048).
   - `lib/example_screens.dart`: the "not found" and "startup failed" builders, with their own English texts (FR-049).
-  - `ExampleAuthInterceptor` and `ExampleAuthLifecycleWatcher` are copies of `core_kit`'s adapter and watcher (R9, R17). The duplication is the spec's accepted cost.
+  - `ExampleAuthLifecycleWatcher` is a copy of `core_kit`'s watcher (R9, R17). The duplication is the spec's accepted cost. The interceptor needs no copy: Core runs the auth micro app's `ApiCallInterceptor` directly (R22).
   - The state adapter is `switchable_state_riverpod`, as in Foundations' example.
 - **Rationale**: a domain that never resolves gives a deterministic test call with no server to run (FR-050), and still exercises Core's whole request path, the interceptors included.
 - **Alternatives considered**:
@@ -380,8 +384,8 @@ Every open question in the plan's Technical Context is resolved here. Each entry
        - `microApps: [auth, ...microApps]`;
        - `sessionChanges: auth.sessionChanges` and `signInPath: auth.signInPath`;
        - `appWrappers: [CoreKitAuthLifecycleWatcher.wrapperFor(auth), ...appWrappers]` (R9);
-       - `apiInterceptors: [...apiInterceptors, CoreKitAuthInterceptor(auth.apiCallInterceptor)]` (FR-054).
-  - `CoreKitAuthInterceptor` (internal) implements `CoreApiInterceptor`. Its `onRequest` returns `interceptor.onRequest(owner: call.owner, headers: call.headers)`. Because it runs last, its `Authorization` replaces any a host interceptor set (US6 scenario 3).
+       - `apiInterceptors: [...apiInterceptors, auth.apiCallInterceptor]` (FR-054).
+  - The auth micro app's interceptor is Foundations' `ApiCallInterceptor`, so it goes into the list as it is: `core_kit` has no adapter (R22). Because it runs last, its `Authorization` replaces any a host interceptor set (US6 scenario 3).
   - `core_kit` lives in `packages/core_kit/` of Core's repository (R1). Its integration tests import Core's own `test/support/loopback_server.dart` by relative path, because both sit in the same commit. The file uses only `dart:` libraries, so nothing is copied.
   - No example app (FR-056). The tests and the README prove the one-call integration. `test/support/sample_host_startup.dart` is the startup code a host writes, and imports only `package:core_kit/core_kit.dart`. An architecture test checks that file's imports (SC-013).
 - **Rationale**: an extension on Core's configuration keeps the host's `CoreBootstrap.run` call as it is, as spec 003 R28 designed.
@@ -431,12 +435,12 @@ Every open question in the plan's Technical Context is resolved here. Each entry
 
 - **Decision**: in the container, on `004-auth-microapp`:
   - `git submodule add -b main <url> auth-microapp`, pinned to its `v0.1.0` commit (FR-002);
-  - the `foundations` pointer moved from `v0.5.0` to `v0.6.0` (R21);
-  - the `core` pointer moved from `v0.1.0` to `core_kit-v0.1.0` (FR-051). Core's package at that commit is the one released as `v0.2.0`;
-  - in `CLAUDE.md`'s "Where implementations live", a bullet saying that `core_kit`, in `core/packages/core_kit/`, adapts the auth micro app to Core's host hooks, through `.withAuth()` and its interceptor (FR-057);
+  - the `foundations` pointer moved from `v0.5.0` to `v0.7.0` (R21, R22);
+  - the `core` pointer moved from `v0.1.0` to `core_kit-v0.1.0` (FR-051). Core's package at that commit is the one released as `v0.3.0`;
+  - in `CLAUDE.md`'s "Where implementations live", a bullet saying that `core_kit`, in `core/packages/core_kit/`, adapts the auth micro app to Core's host hooks through `.withAuth()` (FR-057), and `ApiCallInterceptor` among the contracts a micro app may implement (R22);
   - spec 004's files.
 
-  Foundations changes only to deliver Equatable. Core's `lib/`, `pubspec.yaml`, and `test/` don't change between `v0.2.0` and `core_kit-v0.1.0` (FR-066, SC-011).
+  Foundations changes only to deliver Equatable and the API call interceptor contract. Core's `lib/`, `pubspec.yaml`, and `test/` don't change between `v0.3.0` and `core_kit-v0.1.0` (FR-066, SC-011).
 - **Rationale**: the container only records which released commits make up the product.
 
 ## R21. Entities, models, and mappers, Equatable through Foundations
@@ -464,3 +468,28 @@ Every open question in the plan's Technical Context is resolved here. Each entry
   - `toEntity` and `fromEntity` on the models, as first built. Replaced by the user: the model then imports domain entities.
   - Mappers in `data/mappers/`, which keeps the domain free of any `data/` import. Rejected by the user in favor of `domain/mappers/`.
   - Equatable on models, events, and exceptions too, as first built. Replaced by the user: only entities.
+
+## R22. The API call interceptor contract in Foundations
+
+- **Decision** (user, 2026-12-17, Phase 6 review: "The ApiCallInterceptor should be in the Foundations package with onRequest and onError methods (check Dio interceptors). In this package should only live the impl and the core_kit should and the auth_microapp example project should be the ones that attach the interceptors"):
+  - Foundations `v0.7.0` adds, in `lib/src/capabilities/api_call_interceptor.dart`:
+    - `abstract interface class ApiCallInterceptor`, with `Future<void> onRequest(ApiCall call, ApiCallRequestHandler handler)` and `Future<void> onError(ApiCall call, ApiException exception, ApiCallErrorHandler handler)`;
+    - `ApiCallRequestHandler` (`next(call)`, `resolve(response)`, `reject(exception)`) and `ApiCallErrorHandler` (`next(exception)`, `resolve(response)`, `reject(exception)`, `retry()`), the Dio-style handlers (user: "Dio-style handlers"), which Core implements;
+    - `ApiCall`, the value Core's `CoreApiCall` was, plus `isRetry`. It holds the method, the resolved address, the owner, and headers whose names compare without case. It holds no body, and its `toString` shows names only.
+  - `ApiCallInterceptor` is an interface (user: "Interface, write both"). An interceptor with nothing to do on failure writes `handler.next(exception)`.
+  - Core `v0.3.0` takes `List<ApiCallInterceptor>` in `apiInterceptors`, and removes `CoreApiInterceptor` and `CoreApiCall`. Its request sender:
+    - runs every `onRequest` in list order after the API headers. `next` goes on, with the call it's given; `resolve` answers without sending; `reject` stops the call, and `onError` doesn't run;
+    - runs every `onError` in list order when a sent call fails, with a status error, `noConnectivity`, `timeout`, `invalidResponse`, or `unknown`, never for `invalidRequest`. `next` passes the exception on; `resolve` and `reject` end the chain. `retry` sends the call once more as a new `ApiCall` with `isRetry` set, through every `onRequest` again; a second `retry` passes the exception on, with a warning;
+    - stops the call with `unknown` when an interceptor throws or returns without a decision, and ignores a second decision. Each case logs a warning with the interceptor's type only;
+    - gives each sending the environment's `callTimeout`, and the `onError` chain the same time again;
+    - logs a request record for each sending, the second marked `(retry)`, under one call id.
+  - The auth micro app holds only the implementation (R8). `AuthMicroApp.apiCallInterceptor` is typed `ApiCallInterceptor`. The example lists it as it is (`apiInterceptors: [auth.apiCallInterceptor]`), and so does `.withAuth()`, last. `ExampleAuthInterceptor` and `CoreKitAuthInterceptor` don't exist.
+- **Rationale**:
+  - A contract every micro app can implement belongs in Foundations. With it there, a host lists the auth micro app's interceptor directly, and the adapter that the example and `core_kit` each wrote disappears.
+  - `onError` gives interceptors the failed answers they couldn't see before, so a `401` on a token the backend revoked is recovered at once (US4 scenario 8), instead of at the next rejected renewal.
+  - Dio's handler style is familiar to Flutter developers, and Core already sends calls through dio.
+- **Alternatives considered**:
+  - Methods that return their decision, a `Result` from `onRequest` and a sealed decision from `onError`, as Foundations' other contracts report outcomes. Rejected by the user in favor of Dio's handlers.
+  - A base class with pass-through methods, like Dio's `Interceptor`. Rejected by the user: Foundations would hold implementation code.
+  - Keeping `CoreApiInterceptor` in Core, with an adapter in `core_kit` and the example. Replaced by the user.
+  - An interceptor that sends the retry itself, as Dio's do with `dio.fetch`. Rejected: an interceptor never holds the caller's client, and a call sent through the auth micro app's own client would carry the wrong owner.

@@ -43,7 +43,7 @@ cd core/packages/core_kit && flutter test test/architecture
 ```
 
 **Expect**:
-- `auth_microapp` has exactly 2 runtime dependencies, `flutter` and `foundations` at `v0.6.0`, and 0 files under `lib/` that import Core, `core_kit`, or another micro app. Core appears only under `dev_dependencies`.
+- `auth_microapp` has exactly 2 runtime dependencies, `flutter` and `foundations` at `v0.7.0`, and 0 files under `lib/` that import Core, `core_kit`, or another micro app. Core appears only under `dev_dependencies`.
 - The layer rules of [research R3](research.md#r3-clean-architecture-layout-and-the-test-that-enforces-it) hold: the domain imports only itself, `exceptions/`, and Foundations, except `domain/mappers/`, which also imports `data/models/`; the presentation layer imports nothing under `data/`.
 - `core_kit` depends at runtime only on `flutter`, `core` by the path `../..`, and `auth_microapp` at `v0.1.0`.
 
@@ -69,7 +69,7 @@ cd auth-microapp && flutter test
 |-------|--------|
 | `presentation/sign_in/` | every row of the [screen contract](contracts/sign-in-screen.md#behavior), the guideline checks, and no overflow at 200% text on 320 × 568 (US2, SC-010) |
 | `domain/` and `data/repositories/` | restore within 1 s of initialize on the fake store; expired, unreadable, incomplete, and unknown-format sessions deleted; rotation; identity updates (US3, SC-003, SC-004) |
-| `presentation/api/` | rules C1–C12 of the [API call interceptor](contracts/auth-micro-app.md#the-api-call-interceptor); 10 concurrent calls cause 1 renewal; a renewal that answers after sign-out is discarded and its tokens revoked (US4, US5 scenario 6, SC-008) |
+| `presentation/api/` | rules C1–C12 and E1–E8 of the [API call interceptor](contracts/auth-micro-app.md#the-api-call-interceptor); 10 concurrent calls cause 1 renewal; 10 calls that come back `401` together cause 1 renewal and 10 retries; a renewal that answers after sign-out is discarded and its tokens revoked (US4, US5 scenario 6, SC-008) |
 | `presentation/session/` | rules SS1–SS5; a second listener after a cancel gets the current state after the next `initialize` (US3 scenario 7) |
 | `domain/use_cases/check_expiry_test.dart` and `micro_app/` | rules W1–W5 of the [expiry check](contracts/auth-micro-app.md#the-expiry-check) with a controlled clock (US3 scenarios 4–5) |
 | `domain/use_cases/sign_out_test.dart` and `presentation/inter_module/` | rules SO1–SO4 and the endpoint; with a revocation that never answers, `Unauthenticated()` is published within 2 s (US5, SC-012) |
@@ -106,7 +106,7 @@ cd auth-microapp/example && flutter run
 With the auth micro app's demo lifetimes (60 s access, 5 min refresh):
 
 1. Signed in, tap "Send a test call" at once. **Expect**: the outcome is `noConnectivity`, and Core's log shows the call with `Authorization` masked, owned by `sample` (US4 scenario 1).
-2. Wait 40 seconds and tap again. **Expect**: the auth micro app logs "Access token renewed" before the call, and the call goes out with the new token, masked (US4 scenario 3).
+2. Wait 40 seconds and tap again. **Expect**: the auth micro app logs "Access token renewed" before the call, and the call goes out with the new token, masked (US4 scenario 3). A `401` can't be seen here, because the `.invalid` address never answers: the retry after a `401` (US4 scenario 8) is proven by the interceptor's tests, by Core's tests, and by `core_kit`'s loopback test, where a call's `(retry)` record follows its first under the same call id.
 3. Send the app to the background for more than 5 minutes with no call, and bring it back. **Expect**: the sign-in screen, and after signing in, the sample screen, the initial location (US3 scenario 4).
 4. Tap "Sign out". **Expect**: the sign-in screen within 2 seconds (US5 scenario 1, SC-012).
 5. Sign in as `grace` / `demo-pass-2`. **Expect**: the sample screen shows Grace Demo (US5 scenario 5).
@@ -151,14 +151,14 @@ cd auth-microapp/example && flutter run --dart-define=AUTH_EXAMPLE_ENVIRONMENT=p
 
 **Expect**: no sign-in screen. Startup stops, and the example's "startup failed" screen shows Core's details, which name `AuthDemoDataSourceInProductionException` and `AuthDemoRemoteDataSource`. "Try again" fails the same way. `core_kit`'s `integration/production_test.dart` proves the same for `.withAuth()` with no data source.
 
-## V11. Foundations and the Core package change only to deliver Equatable (FR-066, SC-011)
+## V11. Foundations and the Core package change only to deliver Equatable and the API call interceptor contract (FR-066, SC-011)
 
 ```bash
 git diff main --stat -- foundations
 ```
 
 ```bash
-git -C core diff --stat v0.2.0 core_kit-v0.1.0 -- lib pubspec.yaml test
+git -C core diff --stat v0.3.0 core_kit-v0.1.0 -- lib pubspec.yaml test
 ```
 
 ```bash
@@ -166,9 +166,9 @@ cd core && flutter test
 ```
 
 **Expect**:
-- The `foundations` diff shows the pointer moving from `v0.5.0` to `v0.6.0`, which only adds `equatable`. No output from the Core diff.
-- The `core` pointer moves to `core_kit-v0.1.0`. `git -C core diff --stat v0.2.0 core_kit-v0.1.0` lists only `packages/core_kit/`, `analysis_options.yaml`, and `README.md`.
-- Core's own suites pass as they did at `v0.2.0`.
+- The `foundations` diff shows the pointer moving from `v0.5.0` to `v0.7.0`, which only adds `equatable` and the API call interceptor contract. No output from the Core diff.
+- The `core` pointer moves to `core_kit-v0.1.0`. `git -C core diff --stat v0.3.0 core_kit-v0.1.0` lists only `packages/core_kit/`, `analysis_options.yaml`, and `README.md`.
+- Core's own suites pass as they did at `v0.3.0`.
 
 ## Traceability
 

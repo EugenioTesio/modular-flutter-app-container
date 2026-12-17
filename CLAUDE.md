@@ -56,8 +56,8 @@ The role noun is, for example, "Contract that…", "Value that…", "Exception r
 
 Foundations holds contracts and never implements them. Every implementation lives in Core.
 
-- **Core** implements every contract it gives micro apps: the 12 capabilities, `InterModuleCommunication`, and `InjectorAbstraction` (as `InjectorImpl`).
-- **Micro apps** implement only the contracts they offer: `MicroApp`, `DataEndpointProvider`, and `WidgetEndpointProvider`.
+- **Core** implements every contract it gives micro apps: the 12 capabilities, `InterModuleCommunication`, `InjectorAbstraction` (as `InjectorImpl`), and the handlers `ApiCallRequestHandler` and `ApiCallErrorHandler` it passes to API call interceptors.
+- **Micro apps** implement only the contracts they offer: `MicroApp`, `DataEndpointProvider`, `WidgetEndpointProvider`, and `ApiCallInterceptor`, for an interceptor a micro app gives hosts to list in `CoreConfiguration.apiInterceptors`, as the auth micro app does with `apiCallInterceptor`. The implementation stays internal; hosts list the instance as it is, with no adapter.
 - **The App Shell** passes its own vendor-backed implementations, such as `Analytics` over Firebase, through `CoreConfiguration`.
 - **Tests and examples** may hold fakes in `test/` and `example/`.
 

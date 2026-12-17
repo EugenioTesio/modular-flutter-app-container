@@ -7,12 +7,11 @@ This contract covers FR-045–FR-050 and SC-001, and User Story 1. The example i
 ```text
 example/
 ├── pubspec.yaml                 # name: auth_microapp_example, publish_to: none
-│                                #   auth_microapp: path ..; core: git v0.2.0; switchable_state_riverpod ^0.2.0
+│                                #   auth_microapp: path ..; core: git v0.3.0; switchable_state_riverpod ^0.2.0
 ├── analysis_options.yaml        # the package's rules
 ├── android/  ios/               # flutter create --platforms=android,ios
 ├── lib/
 │   ├── main.dart                # environment, the auth micro app, CoreBootstrap.run
-│   ├── example_auth_interceptor.dart
 │   ├── example_auth_lifecycle_watcher.dart
 │   ├── example_screens.dart     # not found, startup failed
 │   └── sample/
@@ -45,7 +44,7 @@ Future<void> main() async {
       sessionChanges: auth.sessionChanges,
       signInPath: auth.signInPath,
       appWrappers: [ExampleAuthLifecycleWatcher.wrapperFor(auth)],
-      apiInterceptors: [ExampleAuthInterceptor(auth.apiCallInterceptor)],
+      apiInterceptors: [auth.apiCallInterceptor], // Foundations' ApiCallInterceptor, as it is
       stateAdapter: stateAdapter,
       initialLocation: SampleMicroApp.homePath,
       notFoundBuilder: ExampleScreens.notFound,
@@ -58,10 +57,10 @@ Future<void> main() async {
 | # | Rule | Requirement |
 |---|------|-------------|
 | E1 | Starts through `CoreBootstrap.run` as `CoreHostType.example`, with no analytics, crash reporter, logger, or feature flags passed, so Core's defaults log what the auth micro app sends. | FR-046 |
-| E2 | Wires the auth micro app like `.withAuth()`: first in `microApps`, its stream and path, a lifecycle watcher that runs its expiry check as the first app wrapper, and its API call interceptor last among the interceptors. | FR-047 |
+| E2 | Wires the auth micro app like `.withAuth()`: first in `microApps`, its stream and path, a lifecycle watcher that runs its expiry check as the first app wrapper, and its API call interceptor, as it is, last among the interceptors. | FR-047 |
 | E3 | Development by default. `--dart-define=AUTH_EXAMPLE_ENVIRONMENT=production` starts in production, where the demo data source stops startup with `AuthDemoDataSourceInProductionException`. | FR-031, US1 scenario 5 |
 | E4 | Nothing to set up: no backend, account, key, or configuration file. The base address uses the `.invalid` top-level domain, which never resolves. | FR-050, SC-001 |
-| E5 | `ExampleAuthInterceptor` and `ExampleAuthLifecycleWatcher` are copies of `core_kit`'s `CoreKitAuthInterceptor` and `CoreKitAuthLifecycleWatcher`. | FR-047, spec Assumptions |
+| E5 | `ExampleAuthLifecycleWatcher` is a copy of `core_kit`'s `CoreKitAuthLifecycleWatcher`. The interceptor needs no copy: Core runs Foundations' `ApiCallInterceptor` directly. | FR-047, spec Assumptions |
 
 ## The sample micro app
 

@@ -41,7 +41,7 @@ dependencies:
       ref: core_kit-v0.1.0
 ```
 
-- `core_kit` depends on the Core beside it by path, so this brings the Core of the same commit. At `core_kit-v0.1.0`, that is Core's package as released in `v0.2.0`.
+- `core_kit` depends on the Core beside it by path, so this brings the Core of the same commit. At `core_kit-v0.1.0`, that is Core's package as released in `v0.3.0`.
 - The host keeps no `core` dependency of its own. Core at another tag can't be resolved next to the Core that `core_kit` brings, and `flutter pub get` fails (FR-053).
 - Examples that don't need sign-in keep depending on `core` by its own tag.
 
@@ -64,7 +64,7 @@ extension CoreKitAuth on CoreConfiguration {
 |---|------|-------------|
 | K1 | Collects every conflict first (K5), and throws if there is any. | FR-055 |
 | K2 | Creates `AuthMicroApp(stateAdapter: stateAdapter)`, with the configuration's own state adapter. The auth micro app registers its own data source ([auth-micro-app.md](auth-micro-app.md#initialize-and-dispose) L1a). | FR-054, US6 scenario 5 |
-| K3 | Returns `copyWith` with `microApps: [auth, ...microApps]`, `sessionChanges: auth.sessionChanges`, `signInPath: auth.signInPath`, `appWrappers: [CoreKitAuthLifecycleWatcher.wrapperFor(auth), ...appWrappers]`, and `apiInterceptors: [...apiInterceptors, CoreKitAuthInterceptor(auth.apiCallInterceptor)]`. Every other field stays as given. | FR-054, US6 scenario 1 |
+| K3 | Returns `copyWith` with `microApps: [auth, ...microApps]`, `sessionChanges: auth.sessionChanges`, `signInPath: auth.signInPath`, `appWrappers: [CoreKitAuthLifecycleWatcher.wrapperFor(auth), ...appWrappers]`, and `apiInterceptors: [...apiInterceptors, auth.apiCallInterceptor]`. Every other field stays as given. | FR-054, US6 scenario 1 |
 | K4 | It doesn't start anything: the host still calls `CoreBootstrap.run`. | spec 003 R28 |
 | K5 | Conflicts: `sessionChanges != null`, `signInPath != null`, or any micro app whose `id` is `auth`. A second `.withAuth()` hits all three. | FR-055, US6 scenario 4 |
 
@@ -98,22 +98,11 @@ The auth micro app keeps the rule, `checkSessionExpiry` ([auth-micro-app.md](aut
 
 ## The interceptor
 
-`CoreKitAuthInterceptor` is internal:
-
-```dart
-final class CoreKitAuthInterceptor implements CoreApiInterceptor {
-  CoreKitAuthInterceptor(this._interceptor);
-  final AuthApiCallInterceptor _interceptor;
-
-  @override
-  Future<Result<void, ApiException>> onRequest(CoreApiCall call) =>
-      _interceptor.onRequest(owner: call.owner, headers: call.headers);
-}
-```
+`core_kit` has no interceptor of its own. The auth micro app's `apiCallInterceptor` is Foundations' `ApiCallInterceptor`, so `.withAuth()` lists it as it is (K3, [research R22](../research.md#r22-the-api-call-interceptor-contract-in-foundations)):
 
 - It runs after the host's interceptors, so its `Authorization` replaces any they set (US6 scenario 3).
-- Core masks every header an interceptor set in its "sent" record, so the log shows `Authorization` with its value masked (US4 scenario 1).
-- When it returns `Err`, Core stops the call with that exception before it leaves.
+- Core masks every header an interceptor set in its "sent" records, so the log shows `Authorization` with its value masked (US4 scenario 1).
+- When its `onRequest` rejects the call, Core stops it with that exception before it leaves. When its `onError` asks for a retry after a `401`, Core sends the call once more with the renewed token (US4 scenario 8).
 
 ## Conflicts
 
@@ -154,4 +143,4 @@ Its `toString` names each conflict, for example `CoreKitAuthConflictException: t
 
 The container's `CLAUDE.md`, under "Where implementations live", gains:
 
-> - **`core_kit`**, a package of Core's repository in `core/packages/core_kit/`, adapts the auth micro app to Core's host hooks: `.withAuth()` adds the auth micro app, its session stream and sign-in path, a lifecycle watcher, the top-level widget that runs the auth micro app's expiry check on every return to the foreground, and an adapter of its API call interceptor. Hosts that need sign-in depend on `core_kit` instead of Core.
+> - **`core_kit`**, a package of Core's repository in `core/packages/core_kit/`, adapts the auth micro app to Core's host hooks: `.withAuth()` adds the auth micro app, its session stream and sign-in path, a lifecycle watcher, the top-level widget that runs the auth micro app's expiry check on every return to the foreground, and its API call interceptor, last among the API interceptors. Hosts that need sign-in depend on `core_kit` instead of Core.

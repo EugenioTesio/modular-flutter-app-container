@@ -8,8 +8,7 @@ This contract covers FR-001–FR-009, FR-051–FR-053, FR-062, FR-065, FR-066, a
 
 | Type | Declaration | Role | Contract |
 |------|---------------------|------|----------|
-| `AuthMicroApp` | `final class implements MicroApp` | The micro app, and the four pieces a host passes to Core | [auth-micro-app.md](auth-micro-app.md) |
-| `AuthApiCallInterceptor` | `abstract interface class` | The interceptor a host runs before each call through Core's API client; implemented internally | [auth-micro-app.md](auth-micro-app.md#the-api-call-interceptor) |
+| `AuthMicroApp` | `final class implements MicroApp` | The micro app, and the four pieces a host passes to Core, among them `apiCallInterceptor`, typed as Foundations' `ApiCallInterceptor` and implemented internally by `AuthApiCallInterceptor` | [auth-micro-app.md](auth-micro-app.md) |
 | `AuthRemoteDataSource` | `abstract interface class` | How the auth micro app signs in, renews, and revokes | [remote-data-source.md](remote-data-source.md) |
 | `AuthTokenModel` | `final class`, with `fromJson` and `toJson` | A successful sign-in or renewal, as an OAuth 2.0 token response | [remote-data-source.md](remote-data-source.md#authtokenmodel) |
 | `AuthUserModel` | `final class`, with `fromJson` and `toJson` | The user inside a token model | [remote-data-source.md](remote-data-source.md#authusermodel) |
@@ -24,12 +23,12 @@ The library doesn't re-export Foundations: a host gets Foundations from Core or 
 | Section | Package | Constraint | Why |
 |---------|---------|------------|-----|
 | runtime | `flutter` | SDK | widgets |
-| runtime | `foundations` | git, tag `v0.6.0` | contracts, Design System, `switchable_state`, `equatable` |
+| runtime | `foundations` | git, tag `v0.7.0` | contracts, among them `ApiCallInterceptor`, Design System, `switchable_state`, `equatable` |
 | dev | `flutter_test` | SDK | tests |
 | dev | `flutter_lints` | ^6.0.0 | lints |
 | dev | `fake_async` | ^1.3.3 | delays and timers in tests |
 | dev | `yaml` | ^3.1.4 | the dependency check reads `pubspec.yaml` |
-| dev | `core` | git, tag `v0.2.0` | the host the tests start; no file under `lib/` imports it |
+| dev | `core` | git, tag `v0.3.0` | the host the tests start; no file under `lib/` imports it |
 | dev | `switchable_state_riverpod` | ^0.2.0 | the adapter the screen tests run on |
 
 `test/architecture/dependency_rules_test.dart` fails when `dependencies` holds anything but `flutter` and `foundations` (Core under `dev_dependencies` is allowed), or when a file under `lib/` imports `package:core`, `package:core_kit`, or another micro app (FR-005, SC-006). `test/architecture/layer_rules_test.dart` checks the layers of [research R3](../research.md#r3-clean-architecture-layout-and-the-test-that-enforces-it).
@@ -61,7 +60,7 @@ auth-microapp/                          # repository modular-flutter-app-auth-mi
 │       │   └── repositories/           # auth_session_repository_impl
 │       ├── presentation/
 │       │   ├── sign_in/                # auth_sign_in_screen, auth_sign_in_form_state, auth_sign_in_controller
-│       │   ├── api/                    # auth_api_call_interceptor
+│       │   ├── api/                    # auth_api_call_interceptor (internal; implements ApiCallInterceptor)
 │       │   ├── session/                # auth_session_publisher
 │       │   ├── inter_module/           # auth_sign_out_endpoint_provider
 │       │   └── analytics/              # auth_analytics_events
@@ -87,7 +86,7 @@ export 'src/exceptions/core_kit_auth_conflict_exception.dart';
 | `CoreKitAuth` | `extension on CoreConfiguration` with `withAuth()` | [core-kit.md](core-kit.md) |
 | `CoreKitAuthConflictException`, `CoreKitAuthConflictType` | Thrown by `.withAuth()` on a conflicting configuration | [core-kit.md](core-kit.md#conflicts) |
 
-`CoreKitAuthInterceptor` and `CoreKitAuthLifecycleWatcher` stay internal.
+`CoreKitAuthLifecycleWatcher` stays internal. `core_kit` has no interceptor of its own: `.withAuth()` lists the auth micro app's as it is.
 
 ### Dependencies (`pubspec.yaml`)
 
@@ -113,7 +112,6 @@ core/packages/core_kit/                 # in Core's repository, modular-flutter-
 │   ├── core_kit.dart
 │   └── src/
 │       ├── core_kit_auth.dart          # the extension
-│       ├── core_kit_auth_interceptor.dart
 │       ├── core_kit_auth_lifecycle_watcher.dart
 │       └── exceptions/core_kit_auth_conflict_exception.dart
 └── test/
@@ -128,9 +126,11 @@ core/packages/core_kit/                 # in Core's repository, modular-flutter-
 
 ## Unchanged
 
-Foundations and Core's package change only to deliver Equatable (FR-066, SC-011):
+Foundations and Core's package change only to deliver Equatable and the API call interceptor contract (FR-066, SC-011):
 - Foundations `v0.6.0` adds `equatable: 3.0.0`, pinned exactly and re-exported unchanged;
-- Core `v0.2.0` moves its Foundations pin to `v0.6.0`; its `lib/` doesn't change, and nothing in its `lib/`, `pubspec.yaml`, or `test/` changes between `v0.2.0` and `core_kit-v0.1.0`;
+- Core `v0.2.0` moves its Foundations pin to `v0.6.0`, and its `lib/` doesn't change;
+- Foundations `v0.7.0` adds `ApiCallInterceptor`, `ApiCallRequestHandler`, `ApiCallErrorHandler`, and `ApiCall`;
+- Core `v0.3.0` moves its Foundations pin to `v0.7.0`, runs those interceptors with `onError` and one retry, and removes `CoreApiInterceptor` and `CoreApiCall`. Nothing in its `lib/`, `pubspec.yaml`, or `test/` changes between `v0.3.0` and `core_kit-v0.1.0`;
 - Core's repository gains `packages/core_kit/`, `packages/**` in its `analysis_options.yaml` excludes, and a `README.md` section that points hosts to `core_kit`.
 
-The container's `foundations` pointer moves to `v0.6.0`, and its `core` pointer to `core_kit-v0.1.0`.
+The container's `foundations` pointer moves to `v0.7.0`, and its `core` pointer to `core_kit-v0.1.0`.

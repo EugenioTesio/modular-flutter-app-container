@@ -74,7 +74,7 @@ FR-007 limits the domain to itself and Foundations' value types, so it can't log
 | `AuthEndSessionUseCase` | domain | One end-of-session path for sign-out, expiry, and rejection: advance the epoch, delete, publish. |
 | `AuthRenewalOutcome` (sealed) | domain | Separates a discarded late renewal (C8) from a rejection (C9), so a late answer never ends the next user's session. |
 | `AuthStoredSessionException`, `AuthStoredSessionExceptionType` | exceptions | The local store's `unreadable`, `incomplete`, and `unknownFormat` ([research R6](research.md#r6-the-stored-session-one-key-versioned-json)). |
-| `AuthApiCallInterceptorImpl` | presentation | The rules behind the public `AuthApiCallInterceptor`, which is an `abstract interface class`, so the public API names no internal type ([contracts/auth-micro-app.md](contracts/auth-micro-app.md#the-api-call-interceptor)). |
+| `AuthApiCallInterceptor` | presentation | The internal implementation of Foundations' `ApiCallInterceptor`, so the public API names no internal type: `AuthMicroApp.apiCallInterceptor` is typed by the Foundations contract ([contracts/auth-micro-app.md](contracts/auth-micro-app.md#the-api-call-interceptor)). First built as `AuthApiCallInterceptorImpl` behind a public interface of the same name; T073c replaced both. |
 | `ExampleConfiguration` | example | Builds the example's `CoreConfiguration`, so `main.dart` and the tests share it. |
 
 ---
@@ -772,13 +772,13 @@ The user's rule: "entities are the bridge between data models (coming from datas
 
 ## Phase 6: User Story 4 - Give other micro apps' backend calls the access token (Priority: P2)
 
-**Goal**: Before each call, the API call interceptor adds the token. It renews once for any number of waiting calls, and ends the session when it can't be renewed.
+**Goal**: Before each call, the API call interceptor adds the token. It renews once for any number of waiting calls, and ends the session when it can't be renewed. When a call comes back `401`, it renews and asks for one retry.
 
 **Independent Test**: Run `flutter test test/domain/use_cases/renew_tokens_test.dart test/presentation/api` in `auth-microapp/`. In the example, "Send a test call", then read Core's log (quickstart V7, steps 1–2).
 
 ### Tests for User Story 4
 
-- [ ] T064 [P] [US4] Write `auth-microapp/test/domain/use_cases/renew_tokens_test.dart`:
+- [X] T064 [P] [US4] Write `auth-microapp/test/domain/use_cases/renew_tokens_test.dart`:
   - rotation stores the new refresh token with its full lifetime (C7, US4 scenario 3);
   - an answer with no refresh token keeps the current one and its expiry (FR-032);
   - a changed identity with the same user id publishes `Authenticated(newIdentity)`;
@@ -786,19 +786,23 @@ The user's rule: "entities are the bridge between data models (coming from datas
   - `unreachable` and `backendError` keep the session (C10, C11);
   - one call in flight at a time;
   - an epoch that changed during the renewal discards the answer, stores nothing, and revokes the answer's tokens (C8).
-- [ ] T065 [P] [US4] Write `auth-microapp/test/presentation/api/auth_api_call_interceptor_test.dart`, covering rules C1–C7 and C9–C12 ([contracts/auth-micro-app.md](contracts/auth-micro-app.md#the-api-call-interceptor)), with a `ControlledClock` and the data source scripted:
+
+  As built: T064–T066 share `test/support/auth_renewal_harness.dart`, which wires the keeper, repository, use cases, interceptor and telemetry the way the composition root does.
+- [X] T065 [P] [US4] Write `auth-microapp/test/presentation/api/auth_api_call_interceptor_test.dart`, covering rules C1–C7 and C9–C12 ([contracts/auth-micro-app.md](contracts/auth-micro-app.md#the-api-call-interceptor)), with a `ControlledClock` and the data source scripted:
   - owner `auth` passes unchanged (scenario 7);
   - signed out passes with no token (scenario 2);
   - a usable token becomes `Authorization: Bearer …` (scenario 1);
   - an expired refresh token gives `unauthorized` and ends the session with reason `expired` (scenario 5);
   - an `unreachable` renewal gives `noConnectivity`, or the renewal's own `ApiException`, and the next call renews again (scenario 6);
   - the token never appears in a log, a state, or the return value (C12).
-- [ ] T066 [P] [US4] Write `auth-microapp/test/presentation/api/auth_api_call_interceptor_concurrency_test.dart`: 10 calls started together with an unusable access token cause exactly 1 renewal, and every call carries the new token (US4 scenario 4, SC-008).
-- [ ] T067 [P] [US4] Write `auth-microapp/example/test/example_auth_interceptor_test.dart`: the adapter passes `CoreApiCall.owner` and its headers map to `onRequest`, and returns its `Result` unchanged.
+- [X] T066 [P] [US4] Write `auth-microapp/test/presentation/api/auth_api_call_interceptor_concurrency_test.dart`: 10 calls started together with an unusable access token cause exactly 1 renewal, and every call carries the new token (US4 scenario 4, SC-008).
+- [X] T067 [P] [US4] Write `auth-microapp/example/test/example_auth_interceptor_test.dart`: the adapter passes `CoreApiCall.owner` and its headers map to `onRequest`, and returns its `Result` unchanged.
+
+  As built, then replaced by T073a–T073d: the adapter and this test are deleted, because the example lists the interceptor as it is.
 
 ### Implementation for User Story 4
 
-- [ ] T068 [US4] Implement `AuthRenewTokensUseCase` and the sealed `AuthRenewalOutcome` in `auth-microapp/lib/src/domain/use_cases/renew_tokens.dart`:
+- [X] T068 [US4] Implement `AuthRenewTokensUseCase` and the sealed `AuthRenewalOutcome` in `auth-microapp/lib/src/domain/use_cases/renew_tokens.dart`:
 
   ```dart
   sealed class AuthRenewalOutcome { const AuthRenewalOutcome(); }
@@ -840,8 +844,10 @@ The user's rule: "entities are the bridge between data models (coming from datas
   }
   ```
 
-- [ ] T069 [P] [US4] Declare the public `abstract interface class AuthApiCallInterceptor` in `auth-microapp/lib/src/presentation/api/auth_api_call_interceptor.dart`, with the signature and dartdoc of [contracts/auth-micro-app.md](contracts/auth-micro-app.md#the-api-call-interceptor), plus "Built-in: the auth micro app implements it; hosts read [AuthMicroApp.apiCallInterceptor]".
-- [ ] T070 [US4] Implement `AuthApiCallInterceptorImpl` in `auth-microapp/lib/src/presentation/api/auth_api_call_interceptor_impl.dart` (after T068–T069):
+- [X] T069 [P] [US4] Declare the public `abstract interface class AuthApiCallInterceptor` in `auth-microapp/lib/src/presentation/api/auth_api_call_interceptor.dart`, with the signature and dartdoc of [contracts/auth-micro-app.md](contracts/auth-micro-app.md#the-api-call-interceptor), plus "Built-in: the auth micro app implements it; hosts read [AuthMicroApp.apiCallInterceptor]".
+
+  As built, then replaced by T073c: the public interface is deleted. The contract is Foundations' `ApiCallInterceptor`, and `AuthApiCallInterceptor` is the name of the internal implementation.
+- [X] T070 [US4] Implement `AuthApiCallInterceptorImpl` in `auth-microapp/lib/src/presentation/api/auth_api_call_interceptor_impl.dart` (after T068–T069). As built, then renamed and moved to Foundations' handlers by T073c:
   - it takes `ownerId`, the keeper, `now`, and two closures, `renew` and `endSession`, which the composition root points at the use cases that `initialize` builds;
   - it follows data-model.md API call interceptor outcomes, in the order of C1–C11.
 
@@ -876,8 +882,10 @@ The user's rule: "entities are the bridge between data models (coming from datas
   }
   ```
 
-- [ ] T071 [US4] Add `AuthApiCallInterceptor get apiCallInterceptor` to `auth-microapp/lib/src/auth_micro_app.dart`, built in the constructor with `ownerId: microAppId`. Export `auth_api_call_interceptor.dart` from `auth-microapp/lib/auth_microapp.dart`, but not the `_impl` file.
-- [ ] T072 [P] [US4] Create `ExampleAuthInterceptor` in `auth-microapp/example/lib/example_auth_interceptor.dart`. It's a copy of `CoreKitAuthInterceptor` ([contracts/core-kit.md](contracts/core-kit.md#the-interceptor), E5):
+- [X] T071 [US4] Add `AuthApiCallInterceptor get apiCallInterceptor` to `auth-microapp/lib/src/auth_micro_app.dart`, built in the constructor with `ownerId: microAppId`. Export `auth_api_call_interceptor.dart` from `auth-microapp/lib/auth_microapp.dart`, but not the `_impl` file.
+
+  As built: `late final AuthApiCallInterceptor apiCallInterceptor`, one object for the micro app's life, because an initializer list can't reference `this`. Its closures are the private `_renewTokens` and `_endSession`, which call `_renewTokensUseCase` and `_endSessionUseCase`, built in `initialize` and cleared in `dispose`. `checkSessionExpiry` reuses the same end-session use case. The interceptor holds the renewal outcome in a local final rather than switching on an `await`. T073c types the field as Foundations' `ApiCallInterceptor` and drops the export.
+- [X] T072 [P] [US4] Create `ExampleAuthInterceptor` in `auth-microapp/example/lib/example_auth_interceptor.dart`. It's a copy of `CoreKitAuthInterceptor` ([contracts/core-kit.md](contracts/core-kit.md#the-interceptor), E5). As built, then deleted by T073d, because no host needs an adapter:
 
   ```dart
   final class ExampleAuthInterceptor implements CoreApiInterceptor {
@@ -890,11 +898,73 @@ The user's rule: "entities are the bridge between data models (coming from datas
   }
   ```
 
-- [ ] T073 [US4] Wire the interceptor and the test call in the example:
+- [X] T073 [US4] Wire the interceptor and the test call in the example:
   - set `apiInterceptors: [ExampleAuthInterceptor(auth.apiCallInterceptor)]` in `auth-microapp/example/lib/example_configuration.dart`, and extend `auth-microapp/example/test/wiring_test.dart` to check it;
   - add "Send a test call" to `auth-microapp/example/lib/sample/sample_screen.dart`. It sends `const ApiRequest(method: ApiMethod.get, path: '/me')` through the context's `apiClient`, and shows the status code or the `ApiException`'s type (SM2, FR-050).
 
-**Checkpoint**: T064–T067 pass. In the example, a test call shows `noConnectivity`, and Core's log shows `Authorization` masked. After 40 s, a call logs "Access token renewed" first (quickstart V7, steps 1–2).
+  As built: the action is its own widget class, `SampleTestCallView`, and `SampleScreen` takes the context's `apiClient`. `example/test/sample_test_call_test.dart` sends the call after signing in; the test binding answers every HTTP request with 400, so it shows `clientError` there, while a device shows `noConnectivity`.
+
+### The API call interceptor contract in Foundations (user, 2026-12-17)
+
+The Phase 6 review moved the contract to Foundations, with `onRequest` and `onError` after Dio's interceptors ([research R22](research.md#r22-the-api-call-interceptor-contract-in-foundations), spec clarifications of 2026-12-17). Until the `v0.7.0` and `v0.3.0` tags exist, git-ignored `pubspec_overrides.yaml` files point Core to `../foundations`, and the auth micro app and its example to the checkouts beside them.
+
+- [X] T073a [US4] Foundations `v0.7.0`, on the branch `004-api-call-interceptor`:
+  - `foundations/lib/src/capabilities/api_call_interceptor.dart`, exported from `lib/foundations.dart` with a library-doc bullet, in the house style:
+
+    ```dart
+    abstract interface class ApiCallInterceptor {
+      Future<void> onRequest(ApiCall call, ApiCallRequestHandler handler);
+      Future<void> onError(ApiCall call, ApiException exception, ApiCallErrorHandler handler);
+    }
+    abstract interface class ApiCallRequestHandler { void next(ApiCall call); void resolve(ApiResponse response); void reject(ApiException exception); }
+    abstract interface class ApiCallErrorHandler { void next(ApiException exception); void resolve(ApiResponse response); void reject(ApiException exception); void retry(); }
+    final class ApiCall { /* method, uri, owner, isRetry, case-insensitive headers; toString with names only */ }
+    ```
+
+  - the docs of `ApiRequest` and `ApiClient` say an `ApiCallInterceptor` the host lists attaches credentials;
+  - tests `test/capabilities/api_call_test.dart` and `api_call_interceptor_test.dart`, with recording handlers in `test/support/fakes.dart`;
+  - `version: 0.7.0`, a `CHANGELOG.md` entry, and a README section.
+- [X] T073b [US4] Core `v0.3.0`, on the branch `004-api-call-interceptor`, pinning Foundations `v0.7.0`:
+  - delete `core/lib/src/implementations/api/core_api_interceptor.dart` and its export; `CoreConfiguration.apiInterceptors` and `copyWith` take `List<ApiCallInterceptor>`;
+  - `core_api_call_handlers.dart` (internal) holds the handlers and their sealed decisions. `CoreApiRequestSender` runs every `onRequest` after the API headers, then every `onError` when a sent call fails. `retry` sends the call once more as a new `ApiCall` with `isRetry` set, and a second retry passes the exception on. An interceptor that throws, or returns without a decision, stops the call with `unknown`, and a second decision is ignored, each with a warning that names only the interceptor's type. Each sending gets `callTimeout`, and so does the `onError` chain. Each sending logs its own request record, the retry marked with the new `CoreConsoleMark.retry`;
+  - `test/implementations/api/api_interceptors_test.dart` rewritten: order, each decision of both chains, a new call from `next`, no decision, two decisions, throwing in each chain, a retry with the renewed token and its `(retry)` record under the same call id, a second retry refused, `invalidRequest` reaching no interceptor, and `timeout` reaching `onError`. The harness, the credential audit, the public surface test, and the pin test follow;
+  - `version: 0.3.0`, a breaking `CHANGELOG.md` entry with the migration, and a README section.
+- [X] T073c [US4] The auth micro app, pinning Foundations `v0.7.0` and Core `v0.3.0`:
+  - delete the public interface; rename the implementation to `final class AuthApiCallInterceptor implements ApiCallInterceptor` in `lib/src/presentation/api/auth_api_call_interceptor.dart`, not exported;
+  - `onRequest(call, handler)` follows C1–C12 with `handler.next(call)` and `handler.reject(…)`, and remembers the epoch of each call it gives a token in an `Expando<int>`;
+  - `onError(call, exception, handler)` follows E1–E8 ([contracts/auth-micro-app.md](contracts/auth-micro-app.md#the-api-call-interceptor)):
+
+    ```dart
+    final session = _keeper.current;
+    final sentEpoch = _tokenEpochs[call];
+    if (call.owner == _ownerId || exception.type != ApiExceptionType.unauthorized ||
+        call.isRetry || session == null || sentEpoch != _keeper.epoch) {
+      handler.next(exception);                                                    // E1–E4
+      return;
+    }
+    if (session.tokens.isRefreshTokenExpiredAt(_now().toUtc())) {                 // E5
+      await _endSession(AuthSessionEndReason.expired);
+      handler.next(exception);
+      return;
+    }
+    final currentBearer = 'Bearer ${session.tokens.accessToken}';
+    if (call.headers['Authorization'] != currentBearer) {                         // E6
+      handler.retry();
+      return;
+    }
+    final outcome = await _renew();                                               // E7
+    switch (outcome) {
+      case AuthRenewalSucceeded(): handler.retry();
+      case AuthRenewalDiscarded() || AuthRenewalRejected() || AuthRenewalUnavailable(): handler.next(exception);
+    }
+    ```
+
+  - `AuthMicroApp.apiCallInterceptor` is `late final ApiCallInterceptor`, with dartdoc on both chains;
+  - tests: `test/support/recording_api_call_handler.dart` (handler fakes), the harness's `newCall`, `request`, and `fail`, the existing interceptor and concurrency tests on the handlers, and the new `test/presentation/api/auth_api_call_interceptor_error_test.dart` for E1–E8, with 10 calls that come back `401` together causing 1 renewal and 10 retries (US4 scenario 8, SC-008).
+- [X] T073d [US4] The example: delete `example/lib/example_auth_interceptor.dart` and its test, set `apiInterceptors: [auth.apiCallInterceptor]` in `example_configuration.dart`, and check in `wiring_test.dart` that the only interceptor is `same(auth.apiCallInterceptor)` (FR-047, E2, E5).
+- [X] T073e [US4] Spec 004's documents: the 2026-12-17 clarifications, US4 scenario 8, the `401` edge case, FR-005, FR-039, FR-047, FR-054, FR-066, and SC-011 in `spec.md`; R2, R4, R8, R16, R17, R20, and the new R22 in `research.md`; the contracts, `data-model.md`, `plan.md`, and `quickstart.md`; and the `core_kit` tasks below, which build no adapter.
+
+**Checkpoint**: T064–T066 and T073a–T073d pass: Foundations, Core, the auth micro app, and its example each report 0 analyzer and `dart doc` issues, and their tests pass. In the example, a test call shows `noConnectivity`, and Core's log shows `Authorization` masked. After 40 s, a call logs "Access token renewed" first (quickstart V7, steps 1–2).
 
 ---
 
@@ -920,7 +990,7 @@ The user's rule: "entities are the bridge between data models (coming from datas
   - it answers `success({})` when signed out;
   - Core registers it, and the probe micro app requests it through its context's `communication`, on the real Core through `AuthTestHost` (FR-042, FR-044).
 - [ ] T076 [P] [US5] Write `auth-microapp/test/presentation/api/auth_late_renewal_test.dart` for US5 scenario 6 (C8; depends on US4):
-  - a renewal is held on a `Completer`, and three calls wait on it;
+  - a renewal is held on a `Completer`, and three calls wait on it, sent through `AuthRenewalHarness.request`, which runs `onRequest` with a recording handler (T073c);
   - sign out, then release the answer;
   - the answer's tokens are revoked, nothing is stored, every call gets `unauthorized`, `AuthLateRenewalDiscardedEvent` is recorded, and the session stays signed out;
   - repeat with `grace` signing in before the answer: her session survives.
@@ -1125,7 +1195,7 @@ The user's rule: "entities are the bridge between data models (coming from datas
         required CoreNotFoundBuilder notFoundBuilder,
         required CoreStartupExceptionBuilder startupExceptionBuilder,
         AppInfoEnvironment environment = AppInfoEnvironment.development,
-        List<CoreApiInterceptor> apiInterceptors = const [],
+        List<ApiCallInterceptor> apiInterceptors = const [],
       }) => CoreConfiguration(
         hostType: CoreHostType.example,
         microApps: microApps,
@@ -1145,7 +1215,7 @@ The user's rule: "entities are the bridge between data models (coming from datas
 
 ### Tests for User Story 6
 
-- [ ] T099 [P] [US6] Write `core/packages/core_kit/test/with_auth/order_test.dart` (K3, US6 scenario 1). A configuration with micro apps `[a, b]`, wrappers `[w1, w2]`, and interceptors `[i1, i2]` becomes data-model.md Configuration after `.withAuth()`: `microApps` `[auth, a, b]`, `sessionChanges` and `signInPath` set, `appWrappers` with the watcher's wrapper first, and `apiInterceptors` `[i1, i2, CoreKitAuthInterceptor]`. Every other field is unchanged.
+- [ ] T099 [P] [US6] Write `core/packages/core_kit/test/with_auth/order_test.dart` (K3, US6 scenario 1). A configuration with micro apps `[a, b]`, wrappers `[w1, w2]`, and interceptors `[i1, i2]` becomes data-model.md Configuration after `.withAuth()`: `microApps` `[auth, a, b]`, `sessionChanges` and `signInPath` set, `appWrappers` with the watcher's wrapper first, and `apiInterceptors` `[i1, i2, auth.apiCallInterceptor]`, the auth micro app's interceptor as it is. Every other field is unchanged.
 - [ ] T100 [P] [US6] Write `core/packages/core_kit/test/with_auth/conflicts_test.dart` (K1, K5, US6 scenario 4). Each conflict alone, all three together, and `.withAuth()` called twice each throw `CoreKitAuthConflictException`, whose `conflicts` and `toString` name each one.
 - [ ] T101 [P] [US6] Write `core/packages/core_kit/test/with_auth/data_source_test.dart` (K2, US6 scenario 5). With no data source, the auth micro app uses `AuthDemoRemoteDataSource`; with one given, it uses that one.
 - [ ] T102 [P] [US6] Write `core/packages/core_kit/test/lifecycle/lifecycle_watcher_test.dart`, covering rules LW1–LW4 ([contracts/core-kit.md](contracts/core-kit.md#the-lifecycle-watcher)): a resume runs the check once, pausing, hiding, and inactive run nothing, the child isn't rebuilt, and the listener is disposed.
@@ -1200,9 +1270,9 @@ The user's rule: "entities are the bridge between data models (coming from datas
   };
   ```
 
-- [ ] T113 [P] [US6] Create the internal `CoreKitAuthInterceptor` in `core/packages/core_kit/lib/src/core_kit_auth_interceptor.dart`, exactly as in [contracts/core-kit.md](contracts/core-kit.md#the-interceptor).
+- [ ] T113 [P] [US6] No task: `core_kit` has no interceptor of its own, because `.withAuth()` lists the auth micro app's `ApiCallInterceptor` as it is ([contracts/core-kit.md](contracts/core-kit.md#the-interceptor), T073a–T073c). Mark it done once T115 lists the interceptor directly.
 - [ ] T114 [P] [US6] Create the internal `CoreKitAuthLifecycleWatcher` in `core/packages/core_kit/lib/src/core_kit_auth_lifecycle_watcher.dart`. It has the contract's widget and `wrapperFor`, and the same `State` as T062: it owns an `AppLifecycleListener(onResume: () => unawaited(widget.onResume()))`, disposes it, and its `build` returns `widget.child` (LW1–LW4).
-- [ ] T115 [US6] Implement the `CoreKitAuth` extension in `core/packages/core_kit/lib/src/core_kit_auth.dart` (after T112–T114), with the dartdoc of [contracts/core-kit.md](contracts/core-kit.md#corekitauth). It follows data-model.md Configuration after `.withAuth()`:
+- [ ] T115 [US6] Implement the `CoreKitAuth` extension in `core/packages/core_kit/lib/src/core_kit_auth.dart` (after T112 and T114), with the dartdoc of [contracts/core-kit.md](contracts/core-kit.md#corekitauth). It follows data-model.md Configuration after `.withAuth()`:
 
   ```dart
   extension CoreKitAuth on CoreConfiguration {
@@ -1219,7 +1289,7 @@ The user's rule: "entities are the bridge between data models (coming from datas
         sessionChanges: auth.sessionChanges,
         signInPath: auth.signInPath,
         appWrappers: [CoreKitAuthLifecycleWatcher.wrapperFor(auth), ...appWrappers],
-        apiInterceptors: [...apiInterceptors, CoreKitAuthInterceptor(auth.apiCallInterceptor)],
+        apiInterceptors: [...apiInterceptors, auth.apiCallInterceptor],
       );
     }
   }
@@ -1365,9 +1435,10 @@ Task: "T062 ExampleAuthLifecycleWatcher"
 Task: "T064 renewal test"
 Task: "T065 interceptor rules test"
 Task: "T066 concurrency test"
-Task: "T067 example adapter test"
-Task: "T069 AuthApiCallInterceptor interface"
-Task: "T072 ExampleAuthInterceptor"
+Task: "T067 example adapter test"           # later deleted by T073d
+Task: "T069 AuthApiCallInterceptor interface"  # later replaced by T073c
+Task: "T072 ExampleAuthInterceptor"        # later deleted by T073d
+# Then, in order: T073a Foundations, T073b Core, T073c the auth micro app, T073d the example; T073e alongside.
 ```
 
 ## Parallel Example: User Story 5
@@ -1403,9 +1474,8 @@ Task: "T108 production"
 Task: "T109 retry"
 Task: "T110 dependency rules"
 Task: "T111 single import"
-# Then the three internal pieces:
+# Then the two internal pieces:
 Task: "T112 CoreKitAuthConflictException"
-Task: "T113 CoreKitAuthInterceptor"
 Task: "T114 CoreKitAuthLifecycleWatcher"
 ```
 

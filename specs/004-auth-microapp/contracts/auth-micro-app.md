@@ -32,7 +32,7 @@ final class AuthMicroApp implements MicroApp {
   Stream<SessionState> get sessionChanges;
   String get signInPath;                    // == signInRoutePath
   Future<void> checkSessionExpiry();        // run on every return to the foreground
-  AuthApiCallInterceptor get apiCallInterceptor;
+  ApiCallInterceptor get apiCallInterceptor; // Foundations' contract, implemented internally
 
   // MicroApp
   @override String get id;                  // 'auth'
@@ -67,11 +67,11 @@ CoreConfiguration(
   sessionChanges: auth.sessionChanges,
   signInPath: auth.signInPath,
   appWrappers: [LifecycleWatcherOf(auth.checkSessionExpiry), ...wrappers], // outermost
-  apiInterceptors: [...interceptors, AdapterOf(auth.apiCallInterceptor)],  // last
+  apiInterceptors: [...interceptors, auth.apiCallInterceptor],             // last, as it is
 );
 ```
 
-`core_kit`'s `.withAuth()` does exactly this, with its own lifecycle watcher and interceptor adapter ([core-kit.md](core-kit.md)), and the example does it by hand with copies of both ([example-host.md](example-host.md)). The auth micro app holds no widget for the app's lifecycle and no Core type. A host that never runs the expiry check gets no check on returning to the foreground. One that leaves out the interceptor sends calls without a token. The README says so.
+`core_kit`'s `.withAuth()` does exactly this, with its own lifecycle watcher ([core-kit.md](core-kit.md)), and the example does it by hand with a copy of it ([example-host.md](example-host.md)). The interceptor needs no adapter: it is Foundations' `ApiCallInterceptor`, which Core runs directly. The auth micro app holds no widget for the app's lifecycle and no Core type. A host that never runs the expiry check gets no check on returning to the foreground. One that leaves out the interceptor sends calls without a token. The README says so.
 
 ## `initialize` and `dispose`
 
@@ -117,48 +117,50 @@ Future<void> checkSessionExpiry();
 
 ## The API call interceptor
 
+The contract is Foundations' `ApiCallInterceptor` (Foundations `v0.7.0`, [research R22](../research.md#r22-the-api-call-interceptor-contract-in-foundations)). The auth micro app implements it internally as `AuthApiCallInterceptor`, and gives hosts the one instance as `AuthMicroApp.apiCallInterceptor`:
+
 ```dart
-/// Interceptor that a host runs before each call through Core's API client,
-/// so the call carries the signed-in user's access token.
-///
-/// This is **not** a `CoreApiInterceptor`: the auth micro app doesn't depend
-/// on Core. A host adapts it in a few lines, as `core_kit` does.
-///
-/// Built-in: the auth micro app implements it; hosts read
-/// [AuthMicroApp.apiCallInterceptor] and never create one.
-abstract interface class AuthApiCallInterceptor {
-  /// Checks the session for a call, and sets its `Authorization` header.
-  ///
-  /// Parameters:
-  /// * [owner] - Id of the micro app that sends the call, or `null` for the host.
-  /// * [headers] - The call's headers; the interceptor sets `Authorization` in it.
-  ///
-  /// Returns `Ok` to let the call go on, or `Err` with the [ApiException] that stops it.
-  Future<Result<void, ApiException>> onRequest({
-    required String? owner,
-    required Map<String, String> headers,
-  });
+// package:foundations/foundations.dart
+abstract interface class ApiCallInterceptor {
+  Future<void> onRequest(ApiCall call, ApiCallRequestHandler handler);
+  Future<void> onError(ApiCall call, ApiException exception, ApiCallErrorHandler handler);
 }
+// ApiCallRequestHandler: next(call), resolve(response), reject(exception)
+// ApiCallErrorHandler:   next(exception), resolve(response), reject(exception), retry()
+
+// auth_microapp, lib/src/presentation/api/auth_api_call_interceptor.dart (not exported)
+final class AuthApiCallInterceptor implements ApiCallInterceptor { … }
 ```
 
-The method has the same name as Core's `CoreApiInterceptor.onRequest`, so the adapter is one line.
+Before the call (`onRequest`):
 
 | # | Rule | Requirement |
 |---|------|-------------|
-| C1 | `owner == 'auth'`: `Ok`, headers unchanged. | FR-039, US4 scenario 7 |
+| C1 | `call.owner == 'auth'`: `handler.next(call)`, headers unchanged. | FR-039, US4 scenario 7 |
 | C2 | Waits for the current restore before deciding. | FR-033 |
-| C3 | Signed out: `Ok`, headers unchanged. | US4 scenario 2 |
-| C4 | Refresh token expired: the session ends with reason `expired`, then `Err(ApiException(type: unauthorized))`. | FR-039, US4 scenario 5 |
-| C5 | Access token expires more than 30 seconds from now: `headers['Authorization'] = 'Bearer <access token>'`, `Ok`. | FR-039, US4 scenario 1 |
+| C3 | Signed out: `handler.next(call)`, headers unchanged. | US4 scenario 2 |
+| C4 | Refresh token expired: the session ends with reason `expired`, then `handler.reject(ApiException(type: unauthorized))`. | FR-039, US4 scenario 5 |
+| C5 | Access token expires more than 30 seconds from now: `call.headers['Authorization'] = 'Bearer <access token>'`, `handler.next(call)`. | FR-039, US4 scenario 1 |
 | C6 | Otherwise renew. One renewal at a time: a call that needs one while one runs waits for it. | FR-039, US4 scenarios 3–4, SC-008 |
-| C7 | Renewal succeeds in the same epoch: the tokens are stored (the refresh token and its full lifetime replaced when the answer brings one), the identity is updated when it changed, the new access token is set, `Ok`. | FR-029, FR-032, US4 scenario 3, US3 scenario 8 |
-| C8 | Renewal answers after the epoch changed: the answer is discarded, nothing is stored, its tokens are revoked without waiting, every waiting call gets `Err(unauthorized)`. | FR-039, US5 scenario 6 |
-| C9 | Renewal `tokenRejected`, `invalidCredentials`, or `accountLocked`, or an identity with another user id: the session ends with reason `rejected`, `Err(unauthorized)`. | FR-039, US4 scenario 5 |
-| C10 | Renewal `unreachable`: `Err` with its `ApiException`, or `noConnectivity`. The session stays. | FR-039, US4 scenario 6 |
-| C11 | Renewal `backendError`: `Err` with its `ApiException`, or `serverError`. The session stays. | FR-039 |
-| C12 | The token is written only into `headers`. It is never returned, logged, or published. | FR-040 |
+| C7 | Renewal succeeds in the same epoch: the tokens are stored (the refresh token and its full lifetime replaced when the answer brings one), the identity is updated when it changed, the new access token is set, `handler.next(call)`. | FR-029, FR-032, US4 scenario 3, US3 scenario 8 |
+| C8 | Renewal answers after the epoch changed: the answer is discarded, nothing is stored, its tokens are revoked without waiting, every waiting call gets `handler.reject(unauthorized)`. | FR-039, US5 scenario 6 |
+| C9 | Renewal `tokenRejected`, `invalidCredentials`, or `accountLocked`, or an identity with another user id: the session ends with reason `rejected`, `handler.reject(unauthorized)`. | FR-039, US4 scenario 5 |
+| C10 | Renewal `unreachable`: `handler.reject` with its `ApiException`, or `noConnectivity`. The session stays. | FR-039, US4 scenario 6 |
+| C11 | Renewal `backendError`: `handler.reject` with its `ApiException`, or `serverError`. The session stays. | FR-039 |
+| C12 | The token is written only into `call.headers`. It is never returned, logged, or published. When it sets one, the interceptor remembers the session's epoch for that call. | FR-040 |
 
-A host adapts it to Core with a few lines ([core-kit.md](core-kit.md#the-interceptor)).
+When a sent call fails (`onError`):
+
+| # | Rule | Requirement |
+|---|------|-------------|
+| E1 | `call.owner == 'auth'`: `handler.next(exception)`. | FR-039 |
+| E2 | Any exception other than `unauthorized`: `handler.next(exception)`. | FR-039 |
+| E3 | `call.isRetry`: `handler.next(exception)`. Core sends a call again at most once. | FR-039, US4 scenario 8 |
+| E4 | The call got no token from this interceptor, or the epoch changed since (sign-out, expiry, or a new sign-in): `handler.next(exception)`. | FR-039 |
+| E5 | Refresh token expired: the session ends with reason `expired`, then `handler.next(exception)`. | FR-039 |
+| E6 | The session's access token is no longer the one in the call's `Authorization`, because another call renewed it: `handler.retry()`, with no renewal. | FR-039, US4 scenario 8 |
+| E7 | Otherwise renew, sharing the renewal of C6. Success: `handler.retry()`, and Core sends the call again through `onRequest`, which sets the new token. Rejected (the session ends with reason `rejected`), unreachable, or discarded: `handler.next(exception)`. | FR-039, US4 scenario 8, SC-008 |
+| E8 | No token appears in a decision, a log, an analytics event, a state, or an event. | FR-040 |
 
 ## Sign-out
 

@@ -40,6 +40,13 @@
 - Q: Who provides the auth micro app's remote data source? → A: "The host shouldn't have to provide this datasource as it is auth's microapp ownership. For the time being it will use the mocked data source. Also use Injector to inject the impl." (Phase 3 review.) `AuthMicroApp` takes no data source. When it initializes, it registers its own, for now the demo data source with 60-second access tokens and 5-minute refresh tokens, in `Injector.I` under `auth`, and resolves it from there. `.withAuth()` takes no data source either. Until a real data source exists, every production start stops (FR-009, FR-031, FR-054, US6 scenario 5).
 - Q: How does the auth micro app get its data source out of `Injector.I`? → A: "use final authRemoteDataSource Injector.I.get<AuthRemoteDataSource>. Get rid of _AuthInjectedRemoteDataSource" (Phase 3 review). `initialize` hands the repository the one instance it got from `Injector.I`; there is no delegate that resolves it at every call. Then: "Injector.I.registerLazySingleton<AuthRemoteDataSource> returns the instance, so this line isn't needed". `registerLazySingleton` returns `void`, so `initialize` registers with `registerSingleton`, which returns the instance, or the one already registered, and drops the separate `get`. A test that needs another data source registers it under `auth` before the auth micro app initializes, from a test-only micro app listed first, and the auth micro app's own registration then does nothing (FR-009).
 
+### Session 2026-12-17
+
+- Q: Where does the API call interceptor's contract live? → A: "The ApiCallInterceptor should be in the Foundations package with onRequest and onError methods (check Dio interceptors). In this package should only live the impl and the core_kit should and the auth_microapp example project should be the ones that attach the interceptors" (Phase 6 review). Foundations `v0.7.0` adds `ApiCallInterceptor`. Core `v0.3.0` runs it and drops its own `CoreApiInterceptor` and `CoreApiCall`. The auth micro app keeps only an internal implementation, which it gives hosts as `AuthMicroApp.apiCallInterceptor`. The example and `.withAuth()` list that object as it is, with no adapter (FR-005, FR-039, FR-047, FR-054, FR-066, SC-011).
+- Q: How does an interceptor say what happens to a call? → A: "Dio-style handlers". Each method gets a handler and calls exactly one of its methods: in `onRequest`, `next`, `resolve`, or `reject`; in `onError`, the same three or `retry`. Core implements both handlers.
+- Q: What does the auth micro app's `onError` do when a call comes back `unauthorized`? → A: "Renew and retry once". If the call carried the current access token, it renews it, sharing the one renewal in flight, and asks Core to send the call once more. If another call already renewed the token, it asks for the retry without renewing. A refused renewal ends the session, and the caller gets the `401` (FR-039, US4 scenario 8).
+- Q: Must an interceptor write both methods? → A: "Interface, write both". `ApiCallInterceptor` is an interface. An interceptor with nothing to do on failure passes the exception on in one line, and Foundations holds no implementation code.
+
 ## User Scenarios & Testing *(mandatory)*
 
 The auth micro app is the first micro app built on Foundations and Core. It owns everything about authentication: the sign-in screen, the calls that sign the user in, renew the session, and sign out, the tokens, and their storage. It publishes only the session state, identity only, and Core delivers that state to every micro app. Spec 003 designed this split, and Core already has the hooks it needs.
@@ -117,11 +124,11 @@ A user who signed in stays signed in when the app restarts. At startup, the auth
 
 ### User Story 4 - Give other micro apps' backend calls the access token (Priority: P2)
 
-Other micro apps call their backend through Core's API client, and they never see a token. Before each call, the auth micro app's API call interceptor adds the access token when a user is signed in. When the access token is about to expire, the interceptor renews it first, with a single renewal for all the calls waiting on it. When the session can no longer be renewed, the interceptor ends it and stops the call.
+Other micro apps call their backend through Core's API client, and they never see a token. Before each call, the auth micro app's API call interceptor, an implementation of Foundations' `ApiCallInterceptor` that the host lists, adds the access token when a user is signed in. When the access token is about to expire, the interceptor renews it first, with a single renewal for all the calls waiting on it. When the session can no longer be renewed, the interceptor ends it and stops the call. When a call it gave a token comes back `unauthorized`, it renews the token and has Core send the call once more.
 
 **Why this priority**: Most backend calls need the signed-in user's token. Without it, signing in changes nothing on the backend.
 
-**Independent Test**: In tests, run the interceptor on calls in each session condition: signed out, a valid access token, an access token about to expire, an expired refresh token, a rejected renewal, a renewal that can't reach the backend, and concurrent calls. In the example, send the sample micro app's test call and read Core's log.
+**Independent Test**: In tests, run the interceptor on calls in each session condition: signed out, a valid access token, an access token about to expire, an expired refresh token, a rejected renewal, a renewal that can't reach the backend, concurrent calls, and calls that come back `unauthorized`. In the example, send the sample micro app's test call and read Core's log.
 
 **Acceptance Scenarios**:
 
@@ -132,6 +139,7 @@ Other micro apps call their backend through Core's API client, and they never se
 5. **Given** a refresh token that has expired, or a renewal the backend rejects, **When** a micro app sends a call, **Then** the call is stopped with `unauthorized` before it leaves, **And** the auth micro app deletes the stored session and publishes signed out, **And** Core sends the user from a screen that needs sign-in to the sign-in screen.
 6. **Given** a renewal that can't reach the backend, **When** a micro app sends a call, **Then** the call is stopped with the connection exception the renewal got, **And** the user stays signed in, **And** the next call tries to renew again.
 7. **Given** a call the auth micro app sends itself, **When** it reaches the interceptor, **Then** it goes on unchanged.
+8. **Given** a call that carried the current access token, **When** the backend answers `401`, **Then** the interceptor renews the token, with the one renewal every such call shares, **And** Core sends the call once more with the new token, **And** the micro app gets the answer to that second call. When another call already renewed the token, the call is sent again without a second renewal. A refused renewal ends the session, and the micro app gets the `401`. A second `401` goes to the micro app.
 
 ---
 
@@ -217,7 +225,7 @@ The auth micro app follows clean architecture. Its domain (the session rules and
   - `.withAuth()` called twice, or on a configuration that already connects a session stream, a sign-in path, or a micro app with the auth micro app's id, is refused with an exception that names each conflict.
   - A host that wires the auth micro app by hand and doesn't run its expiry check on returning to the foreground gets no check then. One that leaves out its API call interceptor sends its calls without a token, and endpoints that need one answer `unauthorized`. The README says so.
 - **Backend answers**:
-  - A backend that answers `401` to a call with an unexpired access token, for example after revoking it, returns `unauthorized` to the calling micro app. The session doesn't end there, because Core gives interceptors no access to responses. It ends at the next renewal the backend rejects, or when the refresh token expires.
+  - A backend that answers `401` to a call with an unexpired access token, for example after revoking it, makes the interceptor renew the token and ask for one retry (US4 scenario 8). If the backend rejects the renewal, the session ends and the calling micro app gets `unauthorized`. If the retry gets `401` again, the micro app gets it and the session stays until the next rejected renewal or the refresh token's expiry.
   - A renewal answered with a backend error stops the call with that error and keeps the session.
   - A renewal answer without a new refresh token keeps the current refresh token and its expiry, as OAuth 2.0 allows.
 - **Input**:
@@ -243,7 +251,7 @@ The auth micro app follows clean architecture. Its domain (the session rules and
 
 #### Dependencies and structure
 
-- **FR-005**: The `auth_microapp` package's runtime dependencies MUST be only the Flutter SDK and Foundations, by release tag (`v0.6.0`, which re-exports Equatable). Development-only dependencies are allowed, including Core (`v0.2.0`), so the tests run the micro app on the real Core. An automated test MUST fail when another runtime dependency appears, or when a file under `lib/` imports Core, `core_kit`, or another micro app.
+- **FR-005**: The `auth_microapp` package's runtime dependencies MUST be only the Flutter SDK and Foundations, by release tag (`v0.7.0`, which re-exports Equatable and holds the `ApiCallInterceptor` contract). Development-only dependencies are allowed, including Core (`v0.3.0`), so the tests run the micro app on the real Core. An automated test MUST fail when another runtime dependency appears, or when a file under `lib/` imports Core, `core_kit`, or another micro app.
 - **FR-006**: Everything the auth micro app needs from the platform MUST come through the Foundations capabilities that the host registers under its id: calls, storage, logging, analytics, crash reporting, navigation, app information, and inter-module communication.
 - **FR-007**: The package MUST follow clean architecture, in three layers:
   - **domain**: the session and token entities, the repository contract, and the use cases (sign in, restore, renew, check the expiry, and sign out);
@@ -272,7 +280,7 @@ The auth micro app follows clean architecture. Its domain (the session rules and
   - the session stream;
   - the sign-in path;
   - the expiry check, which a host runs on every return to the foreground;
-  - the API call interceptor, which a host adapts to Core's API interceptor.
+  - the API call interceptor, an implementation of Foundations' `ApiCallInterceptor` that a host lists among Core's API interceptors as it is.
 
 #### Sign-in screen
 
@@ -327,7 +335,7 @@ The auth micro app follows clean architecture. Its domain (the session rules and
 #### Expiry checks
 
 - **FR-038**: The auth micro app MUST provide an expiry check that a host runs on every return to the foreground. The check asks whether the refresh token has expired. If it has, it ends the session: it deletes the stored session and publishes signed out. It doesn't renew the access token. Time spent in the background never ends a session whose refresh token is still valid. `core_kit`'s lifecycle widget runs the check (FR-054), and Core never asks it anything.
-- **FR-039**: The auth micro app MUST provide an API call interceptor that a host runs before each call through Core's API client:
+- **FR-039**: The auth micro app MUST provide an API call interceptor, an internal implementation of Foundations' `ApiCallInterceptor`, that a host runs around each call through Core's API client. Before each call (`onRequest`):
   - signed out: the call goes on without a token;
   - an access token valid for more than 30 seconds: the interceptor adds it as a bearer `Authorization` header;
   - any other access token: the interceptor renews it first, with one renewal at a time shared by every waiting call, stores the renewed tokens, and adds the new access token;
@@ -335,6 +343,11 @@ The auth micro app follows clean architecture. Its domain (the session rules and
   - a renewal that can't reach the backend, or that the backend answers with an error: the interceptor stops the call with the matching exception and keeps the session;
   - a renewal that answers after the session that started it has ended, by sign-out, expiry, or another user's sign-in: the interceptor discards the answer, stores nothing, revokes the tokens it brought, and stops every call waiting on it with `unauthorized`;
   - a call the auth micro app sends itself goes on unchanged.
+
+  When a call fails (`onError`), the interceptor passes the exception on, except for a `401` on a call it gave the current session's token that isn't already a retry. Then:
+  - an expired refresh token: the interceptor ends the session and passes the `401` on;
+  - an access token another call already renewed: the interceptor asks Core for one retry, without renewing;
+  - otherwise it renews, with the same one renewal at a time. A renewal that succeeds asks Core for one retry, which carries the new token. A rejected, unreachable, or discarded renewal passes the `401` on, and a rejected one ends the session.
 - **FR-040**: A token the interceptor adds MUST reach only the outgoing call, never the calling micro app, a session state, or a log.
 
 #### Sign-out
@@ -346,13 +359,13 @@ The auth micro app follows clean architecture. Its domain (the session rules and
 
 #### The auth micro app's example
 
-- **FR-045**: The example MUST be a runnable app for Android and iOS. It depends on the auth micro app by path, on Core by release tag (`v0.2.0`), and on the state-management adapter it picks.
+- **FR-045**: The example MUST be a runnable app for Android and iOS. It depends on the auth micro app by path, on Core by release tag (`v0.3.0`), and on the state-management adapter it picks.
 - **FR-046**: The example MUST start through Core's single bootstrap as an example host. It passes no implementation of analytics, crash reporting, logging, or feature flags, so Core's defaults log what the auth micro app sends.
 - **FR-047**: The example MUST wire the auth micro app into Core's configuration itself, the way `core_kit`'s `.withAuth()` does:
   - the auth micro app first among the micro apps;
   - its session stream and its sign-in path;
   - a lifecycle widget of its own, as the outermost app wrapper, that runs the auth micro app's expiry check on every return to the foreground;
-  - its API call interceptor, adapted to Core's API interceptor.
+  - its API call interceptor, listed as it is as the only API interceptor.
 - **FR-048**: The example MUST include a small sample micro app whose screen needs sign-in and is the initial location. That screen:
   - shows the signed-in identity from its session context;
   - sends a test call through its API client, so Core's log shows the masked token on the call and any renewal;
@@ -372,7 +385,7 @@ The auth micro app follows clean architecture. Its domain (the session rules and
   - the auth micro app first among the micro apps, followed by the host's in their order;
   - the auth micro app's session stream and sign-in path;
   - `core_kit`'s lifecycle widget, which runs the auth micro app's expiry check on every return to the foreground, as the first, outermost app wrapper, followed by the host's;
-  - the host's API interceptors, followed by `core_kit`'s adapter of the auth micro app's API call interceptor, so the auth micro app's `Authorization` header wins.
+  - the host's API interceptors, followed by the auth micro app's API call interceptor as it is, with no adapter, so the auth micro app's `Authorization` header wins.
 - **FR-055**: `.withAuth()` MUST refuse a configuration that already has a session stream, a sign-in path, or a micro app with the auth micro app's id. It refuses with an exception that names each conflict.
 - **FR-056**: `core_kit` MUST include tests that start Core with `.withAuth()`, the demo data source, and a sample micro app whose screen needs sign-in. They cover:
   - the guard;
@@ -406,9 +419,11 @@ The auth micro app follows clean architecture. Its domain (the session rules and
   - error types end in `Exception` and live in `lib/src/exceptions/`;
   - classifications say "type", not "kind";
   - names are scoped to their feature.
-- **FR-066**: This feature MUST change Foundations and the Core package only to deliver Equatable. It ships against Foundations `v0.6.0` and Core `v0.2.0`:
+- **FR-066**: This feature MUST change Foundations and the Core package only to deliver Equatable and the API call interceptor contract. It ships against Foundations `v0.7.0` and Core `v0.3.0`:
   - Foundations `v0.6.0` adds `equatable`, pinned exactly and re-exported unchanged, and changes nothing else;
-  - Core `v0.2.0` moves its Foundations pin from `v0.5.0` to `v0.6.0`, with its changelog and the test that checks the pin. Its `lib/` doesn't change, and nothing else in its `pubspec.yaml` or `test/` changes after `v0.2.0`;
+  - Core `v0.2.0` moves its Foundations pin from `v0.5.0` to `v0.6.0`, with its changelog and the test that checks the pin, and changes nothing in its `lib/`;
+  - Foundations `v0.7.0` adds `ApiCallInterceptor`, its two handler contracts `ApiCallRequestHandler` and `ApiCallErrorHandler`, and the value `ApiCall`;
+  - Core `v0.3.0` moves its Foundations pin to `v0.7.0`, takes `ApiCallInterceptor`s in `apiInterceptors`, implements both handlers, runs `onError` with at most one retry, and removes `CoreApiInterceptor` and `CoreApiCall`. Nothing in its `lib/`, `pubspec.yaml`, or `test/` changes after `v0.3.0`;
   - Core's repository gains only `packages/core_kit/`, an analyzer exclusion so that Core's own analysis skips the nested package, and a README section that points hosts to `core_kit`.
 
 ### Key Entities
@@ -422,7 +437,7 @@ The auth micro app follows clean architecture. Its domain (the session rules and
 - **Demo account**: A documented username and password that the demo data source accepts, with its identity. Other documented demo usernames reproduce errors.
 - **Expiry check**: The auth micro app's check of the refresh token's expiry, which ends the session when it has passed.
 - **Lifecycle widget**: `core_kit`'s app wrapper, the top-level widget around every screen, that runs the expiry check on every return to the foreground.
-- **API call interceptor**: The auth micro app's interceptor that runs before each call through Core's API client. It adds the access token, renews it, or ends the session.
+- **API call interceptor**: The auth micro app's implementation of Foundations' `ApiCallInterceptor`, which Core runs around each call through its API client. It adds the access token, renews it, ends the session, or, after a `401`, renews and asks for one retry.
 - **Sign-out endpoint**: The inter-module data endpoint at `/auth/v1/sign-out` that other micro apps call.
 - **`core_kit`**: The package that re-exports Core and adds `.withAuth()`, which wires the auth micro app into a host's configuration.
 - **Sample micro app**: A micro app in the auth micro app's example, with a screen that needs sign-in. It shows how another micro app sees the session, sends calls, and signs out.
@@ -441,7 +456,7 @@ The auth micro app follows clean architecture. Its domain (the session rules and
 - **SC-008**: When several calls start at once with an access token that needs renewal, exactly 1 renewal happens.
 - **SC-009**: Every acceptance scenario in this specification has at least one automated test. The analyzer and the documentation generator report 0 issues in the auth micro app, its example, `core_kit`, and Core.
 - **SC-010**: The sign-in screen passes the accessibility guideline checks (labeled controls, 48-by-48 touch targets, and contrast), and nothing is cut off or overlaps at 200% text size.
-- **SC-011**: The feature changes Foundations only by delivering `equatable` (`v0.5.0` to `v0.6.0`), and Core only by moving its Foundations pin (`v0.1.0` to `v0.2.0`), with 0 changes to Core's `lib/`. Core's `lib/`, `pubspec.yaml`, and `test/` have 0 changes between the `v0.2.0` and `core_kit-v0.1.0` tags.
+- **SC-011**: The feature changes Foundations only by delivering `equatable` (`v0.5.0` to `v0.6.0`) and adding the API call interceptor contract (`v0.7.0`), and Core only by moving its Foundations pin (`v0.1.0` to `v0.2.0`) and running that contract (`v0.3.0`). Core's `lib/`, `pubspec.yaml`, and `test/` have 0 changes between the `v0.3.0` and `core_kit-v0.1.0` tags.
 - **SC-012**: After a sign-out from any micro app, the user sees the sign-in screen within 2 seconds, whether or not the revocation succeeds.
 - **SC-013**: A host adds sign-in with exactly 1 dependency change, `core_kit` in place of Core, and 1 call, `.withAuth()`, with no other import, as `core_kit`'s tests prove.
 
@@ -453,7 +468,7 @@ The auth micro app follows clean architecture. Its domain (the session rules and
   - Core's API client reaches only paths under the environment's base address, so a real implementation expects the sign-in, renewal, and revocation endpoints on that backend.
 - **The demo data source and spec 003's rule against mocked backends**: Spec 003's FR-079, under which Core offers no mocked backend responses, still holds. The demo data source belongs to the auth micro app, replaces only the auth micro app's own backend calls, and the production environment refuses it. It remembers the refresh tokens it retired or revoked only while the app runs.
 - **Local storage is real**: The demo stands in for the backend only. The session is stored for real in the auth micro app's secure store, through Core.
-- **The example wires Core by hand**: Depending on `core_kit`, which depends on the auth micro app, would make the example consume its own package through dependency overrides. So two small pieces are written twice, once in the example and once in `core_kit`: the adapter that turns the API call interceptor into Core's API interceptor, and the lifecycle widget that runs the expiry check.
+- **The example wires Core by hand**: Depending on `core_kit`, which depends on the auth micro app, would make the example consume its own package through dependency overrides. So one small piece is written twice, once in the example and once in `core_kit`: the lifecycle widget that runs the expiry check. The API call interceptor needs no adapter: it is Foundations' `ApiCallInterceptor`, which Core runs directly.
 - **No example app for `core_kit`**: Like Core, it proves its integration in its tests and shows it in its README.
 - **Release order**: the auth micro app's `v0.1.0` comes first, then `core_kit-v0.1.0` in Core's repository, and then the container's submodule pointers: `auth-microapp` at its `v0.1.0`, and `core` at `core_kit-v0.1.0`.
 - **Repository names**: the auth micro app's follows the other modules, `modular-flutter-app-auth-microapp`, public and under the same account, at the submodule path `auth-microapp`. `core_kit` adds no repository: in the container it sits at `core/packages/core_kit/`.
