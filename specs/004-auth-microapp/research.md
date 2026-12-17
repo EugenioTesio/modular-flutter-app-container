@@ -79,7 +79,7 @@ Every open question in the plan's Technical Context is resolved here. Each entry
     - a `domain/` file imports `data/`, `presentation/`, `l10n/`, `package:flutter/` (other than through Foundations), or any package other than Foundations. The one exception: a `domain/mappers/` file may import `data/models/`, and nothing else under `data/`;
     - a `presentation/` file imports anything under `data/`;
     - any file imports `package:core`, `package:core_kit`, or a micro app package (FR-005, FR-007, SC-006).
-  - The data source contract, `AuthTokenModel` with `AuthUserModel`, and the demo data source are public, because the host chooses the data source (FR-009). The domain types and `AuthStoredSessionModel` stay internal.
+  - The data source contract, `AuthTokenModel` with `AuthUserModel`, and the demo data source are public. The auth micro app owns its data source (FR-009), but tests in other packages, such as `core_kit`'s, register a stand-in under the contract's type. The domain types and `AuthStoredSessionModel` stay internal.
 - **Rationale**:
   - The spec makes the layers a scope constraint (FR-007). Keeping the presentation layer on the domain only is what lets a second data source change 0 presentation files (SC-007).
   - The exceptions live in `lib/src/exceptions/` by house rule, so the shared folder is allowed everywhere rather than moved into `domain/`.
@@ -91,7 +91,7 @@ Every open question in the plan's Technical Context is resolved here. Each entry
 
 - **Decision**:
   - `final class AuthMicroApp implements MicroApp`, constructed by the host before Core starts:
-    - `AuthMicroApp({required AuthRemoteDataSource dataSource, required StateAdapter stateAdapter, DateTime Function() now = DateTime.now})`. `stateAdapter` is the host's, the one it gives Core; the keeper makes its session state store with it (R5);
+    - `AuthMicroApp({required StateAdapter stateAdapter, DateTime Function() now = DateTime.now})`. `stateAdapter` is the host's, the one it gives Core; the keeper makes its session state store with it (R5). The host passes no data source (FR-009);
     - `static const microAppId = 'auth'` and `static const signInRoutePath = '/auth/sign-in'`.
   - It builds the long-lived parts in its constructor, so a host can read them before `CoreBootstrap.run`: the session keeper with its session state store, the publisher's stream, and the API call interceptor. It builds the parts that need the context in `initialize`, which reads `Injector.I.get<MicroAppContext>(instanceName: microAppId)!`.
   - The four pieces a host passes to Core, in Flutter and Foundations types only (FR-012):
@@ -105,17 +105,22 @@ Every open question in the plan's Technical Context is resolved here. Each entry
 
   - `initialize`, in order:
     1. read the context;
-    2. throw `AuthDemoDataSourceInProductionException` when `appInfo.environment` is `production` and `dataSource is AuthDemoRemoteDataSource` (FR-031);
-    3. build the local store, the repository, and the use cases over the context's capabilities;
-    4. restore the session and complete the keeper's restore (R5).
+    2. register the data source in `Injector.I` under `auth` with `registerSingleton`, and keep what it returns, `final authRemoteDataSource = Injector.I.registerSingleton<AuthRemoteDataSource>(…)`: for now `AuthDemoRemoteDataSource(accessTokenLifetime: 60 s, refreshTokenLifetime: 5 min, now: now)`. When one is already registered, Core's injector leaves it and returns it (FR-009);
+    3. throw `AuthDemoDataSourceInProductionException` when `appInfo.environment` is `production` and that data source is an `AuthDemoRemoteDataSource` (FR-031);
+    4. build the local store, the repository with that data source, and the use cases over the context's capabilities;
+    5. restore the session and complete the keeper's restore (R5).
   - `dispose` stops the lifecycle checks, cancels pending timers, drops the context, and marks the keeper as not restored. It never closes the session stream (R5).
 - **Rationale**:
   - Foundations' container calls `initialize()` with no parameters and rethrows what it throws, so Core shows its "startup failed" screen with the exception's details in non-release builds. Throwing is a wiring mistake, the case the house rules allow.
   - The type check sits in the composition root, the one place allowed to know data implementations, so neither the domain nor the presentation layer learns about the demo.
+  - The data source is the auth micro app's own (user, Phase 3 review: "The host shouldn't have to provide this datasource as it is auth's microapp ownership… use Injector to inject the impl"). Registering it in `Injector.I` follows the DI design, where a micro app registers its own types under its id. The composition root keeps the instance `registerSingleton` returns and passes it to the repository, so `Injector.I` stays out of the data and domain layers (user, Phase 3 review: "use final authRemoteDataSource Injector.I.get<AuthRemoteDataSource>. Get rid of _AuthInjectedRemoteDataSource", then "Injector.I.registerLazySingleton<AuthRemoteDataSource> returns the instance, so this line isn't needed"). `registerLazySingleton` returns `void` in `InjectorAbstraction`, so the registration is an eager `registerSingleton`, which returns `T`; building the demo eagerly costs nothing that matters. Tests register theirs first, from a test-only micro app listed before the auth micro app (`test/support/auth_test_data_source_micro_app.dart`); the auth micro app's registration then does nothing.
 - **Alternatives considered**:
   - A flag on the data source contract, such as `allowedInProduction`. Rejected: it puts a demo concept into the contract that a real backend implements.
   - Refusing in `.withAuth()`. Rejected: the example wires by hand, and the refusal must hold for every host (FR-031).
   - Passing the data source to `initialize`. Not possible: Foundations' `initialize` takes no parameters.
+  - A data source passed to `AuthMicroApp`'s constructor, by the host. Rejected by the user in Phase 3 review: the data source is the auth micro app's.
+  - For tests, letting `CoreConfiguration.overrides` pre-register a micro app's own types in examples, which today it drops with a warning. Rejected: it needs a Core release.
+  - Resolving the data source at every call, through a private delegate, so a test could replace it with `override: true` after Core starts. Built first, then removed at the user's request; tests register first instead.
 
 ## R5. The session stream: replay on listen, wait for the restore, never close
 
@@ -249,13 +254,13 @@ Every open question in the plan's Technical Context is resolved here. Each entry
 - **Decision**: `AuthDemoRemoteDataSource implements AuthRemoteDataSource`, with no network calls (FR-024):
   - **Settings**:
 
-    | Setting | Default | Example's value | Tests |
-    |---------|---------|-----------------|-------|
-    | `delay` | 600 ms | 800 ms | `Duration.zero` |
+    | Setting | Default | Auth micro app's value | Tests |
+    |---------|---------|------------------------|-------|
+    | `delay` | 600 ms | 600 ms (the default) | `Duration.zero` |
     | `accessTokenLifetime` | 15 minutes | 60 seconds | per test |
     | `refreshTokenLifetime` | 30 days | 5 minutes | per test |
 
-    The example's values show a renewal within 2 minutes of signing in and a session's end within 10 minutes of the last renewal (FR-028).
+    The auth micro app's values, which every host gets until a real data source exists, show a renewal within 2 minutes of signing in and a session's end within 10 minutes of the last renewal (FR-028).
   - **Accounts**, in the README (FR-025):
 
     | Username | Password | User id | Display name | Email |
@@ -352,7 +357,7 @@ Every open question in the plan's Technical Context is resolved here. Each entry
   - `example/` is a Flutter app for Android and iOS, created with `flutter create --platforms=android,ios`. Its `pubspec.yaml` is as in R2.
   - `lib/main.dart`:
     - reads the environment from `--dart-define=AUTH_EXAMPLE_ENVIRONMENT=development|staging|production`, development by default;
-    - creates `AuthMicroApp(dataSource: AuthDemoRemoteDataSource(delay: 800 ms, accessTokenLifetime: 60 s, refreshTokenLifetime: 5 min), stateAdapter: stateAdapter)`, with the same `RiverpodStateAdapter` it gives Core;
+    - creates `AuthMicroApp(stateAdapter: stateAdapter)`, with the same `RiverpodStateAdapter` it gives Core. The auth micro app brings its own demo data source, with 60-second access tokens and 5-minute refresh tokens (R4);
     - runs `CoreBootstrap.run` with `CoreHostType.example`. It wires the auth micro app the way `.withAuth()` does: first in `microApps`, its stream and sign-in path, `ExampleAuthLifecycleWatcher.wrapperFor(auth)` first in `appWrappers`, and `ExampleAuthInterceptor(auth.apiCallInterceptor)` last in `apiInterceptors` (FR-047). It passes no telemetry implementations (FR-046).
   - `environmentValues` gives every environment `CoreEnvironmentValues(baseUrl: Uri.parse('https://api.auth-example.invalid'))`. The `.invalid` top-level domain never resolves, so the test call reaches no server and shows a `noConnectivity` exception, after Core has logged the call with its `Authorization` header masked (FR-048, FR-050).
   - `lib/sample/`: `SampleMicroApp` (id `sample`), with one route, `/sample`, that needs sign-in and is the initial location. The screen shows the identity from its session context, sends `GET /me` through its API client and shows the outcome, and signs out by requesting `/auth/v1/sign-out` (FR-048).
@@ -368,9 +373,9 @@ Every open question in the plan's Technical Context is resolved here. Each entry
 
 - **Decision**:
   - `lib/core_kit.dart` re-exports `package:core/core.dart` and `package:auth_microapp/auth_microapp.dart` unchanged, and exports `CoreKitAuth` and `CoreKitAuthConflictException` (FR-053). Core already re-exports Foundations, so one import gives a host everything.
-  - `extension CoreKitAuth on CoreConfiguration` adds `CoreConfiguration withAuth({AuthRemoteDataSource? dataSource})`:
+  - `extension CoreKitAuth on CoreConfiguration` adds `CoreConfiguration withAuth()`:
     1. collects the conflicts: `sessionChanges != null`, `signInPath != null`, or a micro app with id `auth`. If there are any, it throws `CoreKitAuthConflictException` naming each one. Calling `.withAuth()` twice is caught by the same rules;
-    2. creates `AuthMicroApp(dataSource: dataSource ?? AuthDemoRemoteDataSource(), stateAdapter: stateAdapter)`, with the configuration's own state adapter;
+    2. creates `AuthMicroApp(stateAdapter: stateAdapter)`, with the configuration's own state adapter. The auth micro app brings its own data source (R4);
     3. returns `copyWith(...)` with:
        - `microApps: [auth, ...microApps]`;
        - `sessionChanges: auth.sessionChanges` and `signInPath: auth.signInPath`;
@@ -389,7 +394,7 @@ Every open question in the plan's Technical Context is resolved here. Each entry
 - **Decision**:
   - **`auth_microapp`** (`flutter test`; every test in Gherkin notation, FR-064):
     - Unit tests (domain, data, the publisher, the interceptor, telemetry) build their objects directly. Their logger, analytics, and crash reporter are Core's `CoreAppLogger`, `CoreAnalytics`, and `CoreCrashReporter`, whose `entries`, `events`, and `reports` streams record every output.
-    - Tests that need a host start the real Core: the micro app contract, the screen, the endpoint, the session across Core's retry, and the privacy audit. `test/support/auth_test_host.dart` runs `CoreBootstrap.run` with `CoreHostType.example`, the auth micro app, and a test-only probe micro app with a guarded route. It passes Core's three telemetry classes, and registers in-memory stores through `CoreConfiguration.overrides`: the general `KeyValueStore`, and the auth micro app's `SecureKeyValueStore`. No plugin double is needed. Core reads app information, and its own secure install marker, through plugins that `flutter test` doesn't register. It catches the missing plugin, warns, and goes on with the configuration's environment.
+    - Tests that need a host start the real Core: the micro app contract, the screen, the endpoint, the session across Core's retry, and the privacy audit. `test/support/auth_test_host.dart` runs `CoreBootstrap.run` with `CoreHostType.example`, the auth micro app, and a test-only probe micro app with a guarded route. It passes Core's three telemetry classes, and registers in-memory stores through `CoreConfiguration.overrides`: the general `KeyValueStore`, and the auth micro app's `SecureKeyValueStore`. No plugin double is needed. Core reads app information, and its own secure install marker, through plugins that `flutter test` doesn't register. It catches the missing plugin, warns, and goes on with the configuration's environment. The missing plugin's reply arrives on the real event loop, which a widget test doesn't run while it awaits, so awaiting `CoreBootstrap.run` in `testWidgets` never returns (found in Phase 3). The test hosts start Core without awaiting it, and alternate `tester.runAsync(() => Future<void>.delayed(Duration.zero))` with `tester.pump()` until Core hands its app to the runner; then they pump that app. Core's startup retry, and disposing a runtime before a restart, are driven the same way. Everything else, the auth micro app included, stays in the test's fake time, so the first session state reaches Core without its 5-second wait. Running startup inside `tester.runAsync` instead was rejected: the keeper is made in the test's fake zone, so its restore only completed after Core's wait timed out.
     - `test/support/` keeps only what Core can't provide:
       - `AuthTestStore`, an in-memory `SecureKeyValueStore` that can fail a read, write, or delete on demand (Core exports no in-memory store);
       - `ControlledClock`;

@@ -84,7 +84,7 @@ export 'src/exceptions/core_kit_auth_conflict_exception.dart';
 
 | Type | Role | Contract |
 |------|------|----------|
-| `CoreKitAuth` | `extension on CoreConfiguration` with `withAuth({AuthRemoteDataSource? dataSource})` | [core-kit.md](core-kit.md) |
+| `CoreKitAuth` | `extension on CoreConfiguration` with `withAuth()` | [core-kit.md](core-kit.md) |
 | `CoreKitAuthConflictException`, `CoreKitAuthConflictType` | Thrown by `.withAuth()` on a conflicting configuration | [core-kit.md](core-kit.md#conflicts) |
 
 `CoreKitAuthInterceptor` and `CoreKitAuthLifecycleWatcher` stay internal.

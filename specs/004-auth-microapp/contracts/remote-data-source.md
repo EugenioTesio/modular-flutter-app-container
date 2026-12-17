@@ -184,10 +184,10 @@ Usernames are compared exactly, after the screen has trimmed the spaces around t
 | Where | `delay` | `accessTokenLifetime` | `refreshTokenLifetime` |
 |-------|---------|-----------------------|------------------------|
 | defaults | 600 ms | 15 minutes | 30 days |
-| the example | 800 ms | 60 seconds | 5 minutes |
+| the auth micro app, which registers it | 600 ms | 60 seconds | 5 minutes |
 | tests | zero | per test | per test |
 
-With the example's values, a call made after 30 seconds renews (the 30-second margin), and a session with no renewal for 5 minutes ends (FR-028).
+With the auth micro app's values, which every host gets, a call made after 30 seconds renews (the 30-second margin), and a session with no renewal for 5 minutes ends (FR-028).
 
 ## The test-only data source
 

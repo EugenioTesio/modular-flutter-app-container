@@ -50,22 +50,20 @@ dependencies:
 ```dart
 /// Extension that adds the auth micro app to a host's Core configuration.
 extension CoreKitAuth on CoreConfiguration {
-  /// Returns this configuration with the auth micro app wired in.
-  ///
-  /// Parameters:
-  /// * [dataSource] - Optional backend for the auth micro app; defaults to
-  ///   an [AuthDemoRemoteDataSource], which the production environment refuses.
+  /// Returns this configuration with the auth micro app wired in. The auth
+  /// micro app brings its own data source, for now the demo, which the
+  /// production environment refuses.
   ///
   /// Throws a [CoreKitAuthConflictException] when this configuration already
   /// has a session stream, a sign-in path, or a micro app with the id `auth`.
-  CoreConfiguration withAuth({AuthRemoteDataSource? dataSource});
+  CoreConfiguration withAuth();
 }
 ```
 
 | # | Rule | Requirement |
 |---|------|-------------|
 | K1 | Collects every conflict first (K5), and throws if there is any. | FR-055 |
-| K2 | Creates `AuthMicroApp(dataSource: dataSource ?? AuthDemoRemoteDataSource(), stateAdapter: stateAdapter)`, with the configuration's own state adapter. | FR-054, US6 scenario 5 |
+| K2 | Creates `AuthMicroApp(stateAdapter: stateAdapter)`, with the configuration's own state adapter. The auth micro app registers its own data source ([auth-micro-app.md](auth-micro-app.md#initialize-and-dispose) L1a). | FR-054, US6 scenario 5 |
 | K3 | Returns `copyWith` with `microApps: [auth, ...microApps]`, `sessionChanges: auth.sessionChanges`, `signInPath: auth.signInPath`, `appWrappers: [CoreKitAuthLifecycleWatcher.wrapperFor(auth), ...appWrappers]`, and `apiInterceptors: [...apiInterceptors, CoreKitAuthInterceptor(auth.apiCallInterceptor)]`. Every other field stays as given. | FR-054, US6 scenario 1 |
 | K4 | It doesn't start anything: the host still calls `CoreBootstrap.run`. | spec 003 R28 |
 | K5 | Conflicts: `sessionChanges != null`, `signInPath != null`, or any micro app whose `id` is `auth`. A second `.withAuth()` hits all three. | FR-055, US6 scenario 4 |
@@ -135,7 +133,7 @@ Its `toString` names each conflict, for example `CoreKitAuthConflictException: t
 
 ## Tests (FR-056)
 
-`core_kit` has no example app. Its tests start the real Core with `.withAuth()`, the demo data source with zero delay, and a sample micro app whose screen needs sign-in and is the initial location. Stores are in memory, registered through `CoreConfiguration.overrides`, so no plugin is reached. The token test uses Core's own `test/support/loopback_server.dart`, imported by relative path from the same commit. They cover:
+`core_kit` has no example app. Its tests start the real Core with `.withAuth()`, register a demo data source with zero delay under `auth` before the auth micro app initializes, from a test-only micro app listed first after `.withAuth()`, and a sample micro app whose screen needs sign-in and is the initial location. Stores are in memory, registered through `CoreConfiguration.overrides`, so no plugin is reached. The token test uses Core's own `test/support/loopback_server.dart`, imported by relative path from the same commit. They cover:
 
 | Suite | Checks | Spec |
 |-------|--------|------|
@@ -147,7 +145,7 @@ Its `toString` names each conflict, for example `CoreKitAuthConflictException: t
 | `integration/token_test.dart` | a call carries `Authorization: Bearer demo-at-…` at a loopback server, and a host interceptor's `Authorization` is replaced. `CoreBootstrap.run` always logs to `dart:developer`, so the masking is proven by Core's own tests and checked by hand in quickstart V7 | US6 scenario 3 |
 | `integration/resume_test.dart` | an expired refresh token on resume sends the user to sign-in | US3 scenario 4 |
 | `integration/sign_out_test.dart` | the sample micro app signs out through `/auth/v1/sign-out`, and lands on sign-in | US5 scenario 1 |
-| `integration/production_test.dart` | `.withAuth()` with no data source, started in production, stops with `AuthDemoDataSourceInProductionException` | US6 scenario 5 |
+| `integration/production_test.dart` | `.withAuth()`, started in production, stops with `AuthDemoDataSourceInProductionException` | US6 scenario 5 |
 | `integration/retry_test.dart` | a startup that fails after the session is followed, then retried, follows the session again from its current state | US3 scenario 7 |
 | `architecture/single_import_test.dart` | `test/support/sample_host_startup.dart` imports only `package:core_kit/core_kit.dart` and the state adapter | SC-013, US6 scenario 6 |
 | `architecture/dependency_rules_test.dart` | runtime dependencies are `flutter`, `core` by the path `../..`, and `auth_microapp` by tag `v0.1.0` | FR-052 |

@@ -225,6 +225,9 @@ Concurrent calls that need a renewal share one in-flight renewal (SC-008).
  constructed (keeper not restored; stream, expiry check, and interceptor ready)
       │  initialize()
       ▼
+ registers its data source in Injector.I under auth (for now the demo)
+      │
+      ▼
  production with the demo? ── yes ──▶ throws AuthDemoDataSourceInProductionException (startup stops)
       │ no
       ▼

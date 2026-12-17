@@ -31,14 +31,8 @@ Future<void> main() async {
     const String.fromEnvironment('AUTH_EXAMPLE_ENVIRONMENT', defaultValue: 'development'),
   );
   const stateAdapter = RiverpodStateAdapter();
-  final auth = AuthMicroApp(
-    dataSource: AuthDemoRemoteDataSource(
-      delay: const Duration(milliseconds: 800),
-      accessTokenLifetime: const Duration(seconds: 60),
-      refreshTokenLifetime: const Duration(minutes: 5),
-    ),
-    stateAdapter: stateAdapter, // the same adapter Core gets
-  );
+  // The auth micro app brings its own demo data source.
+  final auth = AuthMicroApp(stateAdapter: stateAdapter); // the same adapter Core gets
   final baseUrl = CoreEnvironmentValues(baseUrl: Uri.parse('https://api.auth-example.invalid'));
 
   await CoreBootstrap.run(

@@ -460,7 +460,7 @@ The user's rule: "entities are the bridge between data models (coming from datas
 
 ### Tests for User Story 1
 
-- [ ] T035 [P] [US1] Write `auth-microapp/test/architecture/dependency_rules_test.dart` (FR-005, SC-006, US1 scenario 2):
+- [X] T035 [P] [US1] Write `auth-microapp/test/architecture/dependency_rules_test.dart` (FR-005, SC-006, US1 scenario 2):
 
   ```dart
   final pubspec = loadYaml(File('pubspec.yaml').readAsStringSync()) as YamlMap;
@@ -472,7 +472,7 @@ The user's rule: "entities are the bridge between data models (coming from datas
   // or a micro app package (anything but dart:, flutter, foundations, and auth_microapp).
   ```
 
-- [ ] T036 [P] [US1] Write the host that the auth micro app's tests start, in `auth-microapp/test/support/` ([research R18](research.md#r18-test-strategy)):
+- [X] T036 [P] [US1] Write the host that the auth micro app's tests start, in `auth-microapp/test/support/` ([research R18](research.md#r18-test-strategy)):
   - `auth_probe_micro_app.dart`: `AuthProbeMicroApp`, a test-only micro app with id `probe`, one route `/probe` that requires sign-in, and no stored keys. Its `initialize` keeps its `MicroAppContext`, so tests read `session.changes`, request `/auth/v1/sign-out`, and send calls through Core. With `failFirstInitialize: true`, its first `initialize` throws, for Core's retry.
   - `auth_test_host.dart`: `AuthTestHost.start(tester, …)` starts the real Core through `CoreBootstrap.run(tester.pumpWidget, …)`, with the auth micro app first and the probe second. It collects Core's three telemetry streams into lists, disposes the runtime in `addTearDown`, and settles on `/probe`, which Core's guard turns into the sign-in screen while signed out. `restart()` disposes the runtime and starts Core again with the same `AuthMicroApp` and stores, as an app restart does. `AuthTestScreen`, a plain widget class in the same file, is the "not found" and "startup failed" screen, with a "Try again" button that calls `retry`.
 
@@ -501,27 +501,27 @@ The user's rule: "entities are the bridge between data models (coming from datas
   );
   ```
 
-  No plugin double is needed. With the general store overridden, Core reaches a plugin only for app information and its own install marker; `flutter test` registers neither plugin, and Core catches that, warns, and uses the configuration's environment.
-- [ ] T037 [P] [US1] Write `auth-microapp/test/micro_app/auth_micro_app_contract_test.dart`, against [contracts/auth-micro-app.md](contracts/auth-micro-app.md). The static checks read the micro app; the rest run on the real Core through `AuthTestHost`:
+  No plugin double is needed. With the general store overridden, Core reaches a plugin only for app information and its own install marker; `flutter test` registers neither plugin, and Core catches that, warns, and uses the configuration's environment. Their replies arrive on the real event loop, so the host starts Core without awaiting it and alternates `tester.runAsync` turns with pumps until Core hands over its app; `retry(tester)` drives Core's startup retry, and `restart(tester)` drives the runtime's disposal, the same way ([research R18](research.md#r18-test-strategy)). `startupDuration` is the start's time on the test's clock. `start(tester, dataSource: …)` lists an `AuthTestDataSourceMicroApp` (`auth_test_data_source_micro_app.dart`) before the auth micro app, which registers that data source under `auth` on every start, restart, and retry, so the auth micro app keeps it; without it, the auth micro app's demo stays ([contracts/auth-micro-app.md](contracts/auth-micro-app.md#initialize-and-dispose) L1a).
+- [X] T037 [P] [US1] Write `auth-microapp/test/micro_app/auth_micro_app_contract_test.dart`, against [contracts/auth-micro-app.md](contracts/auth-micro-app.md). The static checks read the micro app; the rest run on the real Core through `AuthTestHost`:
   - the micro app has id `auth`, stored keys `{'auth.session'}`, one route `/auth/sign-in` with `requiresAuthentication: false`, `[AuthLocalizations.delegate]`, and no widget endpoints;
-  - L1: `initialize` reads the context Core registered under `auth`: after a sign-in, the store registered under `auth` holds `auth.session`;
+  - L1: `initialize` reads the context Core registered under `auth`: the restore reads `auth.session` from the store registered under `auth`, and a session stored there opens the probe signed in (sign-in itself arrives with US2, whose tests check the write);
   - L2: in production with the demo, `onStartupException` receives `AuthDemoDataSourceInProductionException`, and the store recorded no call (US1 scenario 5);
-  - L3: Core receives the first state within 1 s of `initialize` (SC-004);
-  - L5 and L6: `restart()` disposes the runtime, and with it the micro app, then starts Core again with the same `AuthMicroApp`, which initializes again and restores the session.
-- [ ] T038 [P] [US1] Write the example's test host in `auth-microapp/example/test/support/example_test_host.dart`: `ExampleTestStore`, an in-memory `SecureKeyValueStore`, and `ExampleTestHost.start(tester, {environment, auth})`, which starts `ExampleConfiguration.build(…).copyWith(overrides: …)` through `CoreBootstrap.run(tester.pumpWidget, …)`, with one `ExampleTestStore` as the general `KeyValueStore` and another as the unnamed `SecureKeyValueStore`, and disposes the runtime in `addTearDown`. No plugin double is needed ([research R18](research.md#r18-test-strategy)). Then write `auth-microapp/example/test/startup_test.dart`:
+  - L3: Core receives the first state within 1 s of `initialize` (SC-004): the start takes under 1 s on the test's clock, which Core's 5-second wait for the first state would exceed, and the first screen is already signed in. Core initializes the probe before the first state arrives, and waits for it only before the first screen;
+  - L5 and L6: `restart()` disposes the runtime, and with it the micro app, then starts Core again with the same `AuthMicroApp`, which initializes again and restores the session; and through Core's retry, after a probe whose first `initialize` fails, the auth micro app initializes again and the sign-in screen shows.
+- [X] T038 [P] [US1] Write the example's test host in `auth-microapp/example/test/support/example_test_host.dart`: `ExampleTestStore`, an in-memory `SecureKeyValueStore`, and `ExampleTestHost.start(tester, {environment, auth})`, which starts `ExampleConfiguration.build(…).copyWith(overrides: …)` through `CoreBootstrap.run(tester.pumpWidget, …)`, with one `ExampleTestStore` as the general `KeyValueStore` and another as the unnamed `SecureKeyValueStore`, and disposes the runtime in `addTearDown`. No plugin double is needed ([research R18](research.md#r18-test-strategy)). Then write `auth-microapp/example/test/startup_test.dart`:
   - development: the sign-in screen is the first screen (US1 scenario 3);
   - production: `onStartupException` receives `AuthDemoDataSourceInProductionException`, and the "startup failed" screen shows (US1 scenario 5, E3).
-- [ ] T039 [P] [US1] Write the example's wiring and sample tests:
+- [X] T039 [P] [US1] Write the example's wiring and sample tests:
   - `auth-microapp/example/test/wiring_test.dart`: `ExampleConfiguration.build(…)` lists `auth` first and `sample` second, sets `sessionChanges` and `signInPath: '/auth/sign-in'`, and passes no telemetry (E1, E2). T063 and T073 extend it.
-  - `auth-microapp/example/test/sample_screen_test.dart` (SM1): it shows the display name and the email, or "Signed-in user" when there is neither.
+  - `auth-microapp/example/test/sample_screen_test.dart` (SM1): it shows the display name and the email, or "Signed-in user" when there is neither, and follows a change of the identity. The test passes its own session stream through `ExampleTestHost.start(sessionChanges: …)`, so it needs no stored-session format.
 
 ### Implementation for User Story 1
 
-- [ ] T040 [P] [US1] Create `AuthDemoDataSourceInProductionException` in `auth-microapp/lib/src/exceptions/auth_demo_data_source_in_production_exception.dart`. Its message names `AuthDemoRemoteDataSource` and the production environment ([research R14](research.md#r14-exceptions-and-names)).
-- [ ] T041 [P] [US1] Build the sign-in screen's layout, with no behavior yet, in `auth-microapp/lib/src/presentation/sign_in/auth_sign_in_screen.dart`:
+- [X] T040 [P] [US1] Create `AuthDemoDataSourceInProductionException` in `auth-microapp/lib/src/exceptions/auth_demo_data_source_in_production_exception.dart`. Its message names `AuthDemoRemoteDataSource` and the production environment ([research R14](research.md#r14-exceptions-and-names)).
+- [X] T041 [P] [US1] Build the sign-in screen's layout, with no behavior yet, in `auth-microapp/lib/src/presentation/sign_in/auth_sign_in_screen.dart`:
   - use the Structure and the control settings of [contracts/sign-in-screen.md](contracts/sign-in-screen.md#structure): `DsPageScaffold` titled from `AuthLocalizations`, a `SingleChildScrollView` with an `AutofillGroup`, two `DsTextField`s, a tertiary `DsButton` to show or hide the password, and a primary `DsButton` as `primaryAction`;
   - US2 adds the behavior.
-- [ ] T042 [US1] Implement `AuthMicroApp` in `auth-microapp/lib/src/auth_micro_app.dart` (after T040–T041; [research R4](research.md#r4-authmicroapp-the-composition-root)), following data-model.md Lifecycle of an `AuthMicroApp`:
+- [X] T042 [US1] Implement `AuthMicroApp` in `auth-microapp/lib/src/auth_micro_app.dart` (after T040–T041; [research R4](research.md#r4-authmicroapp-the-composition-root)), following data-model.md Lifecycle of an `AuthMicroApp`:
   - the constructor takes `required StateAdapter stateAdapter` and builds the keeper, with its session state store, and the publisher (T034e);
   - `sessionChanges` and `signInPath` are ready from construction;
   - `initialize` runs in order:
@@ -530,43 +530,53 @@ The user's rule: "entities are the bridge between data models (coming from datas
   @override
   Future<void> initialize() async {
     final context = Injector.I.get<MicroAppContext>(instanceName: microAppId)!; // L1
+    final authRemoteDataSource = Injector.I.registerSingleton<AuthRemoteDataSource>( // L1a
+      AuthDemoRemoteDataSource(accessTokenLifetime: _demoAccessTokenLifetime,
+          refreshTokenLifetime: _demoRefreshTokenLifetime, now: _now),
+      instanceName: microAppId,                       // returns a test's, if registered first
+    );
     if (context.appInfo.environment == AppInfoEnvironment.production &&
-        _dataSource is AuthDemoRemoteDataSource) {
+        authRemoteDataSource is AuthDemoRemoteDataSource) {
       throw const AuthDemoDataSourceInProductionException();                     // L2
     }
+    await _telemetry?.stop();
     final repository = AuthSessionRepositoryImpl(
-      dataSource: _dataSource,
-      store: AuthSessionLocalStore(context.secureKeyValueStore),
+      dataSource: authRemoteDataSource,
+      localStore: AuthSessionLocalStore(store: context.secureKeyValueStore),
       logger: context.logger,
       crashReporter: context.crashReporter,
       now: _now,
     );
-    _runtime = _AuthRuntime(repository: repository, keeper: _keeper, now: _now,
-        telemetry: AuthSessionTelemetry.listen(_keeper.events, context.logger, context.analytics));
-    await AuthRestoreSessionUseCase(repository: repository, keeper: _keeper)(); // L3
+    _telemetry = AuthSessionTelemetry(
+      keeper: _keeper,
+      logger: context.logger,
+      analytics: context.analytics,
+    )..start();
+    await AuthRestoreSessionUseCase(keeper: _keeper, repository: repository)(); // L3
   }
 
   @override
   Future<void> dispose() async {                                                // L5
-    await _runtime?.telemetry.cancel();
-    _runtime = null;
+    final telemetry = _telemetry;
+    _telemetry = null;
+    await telemetry?.stop();
     _keeper.resetRestore();                                                     // sessionChanges stays open
   }
   ```
 
-  The route is `MicroAppRoute(path: signInRoutePath, requiresAuthentication: false, builder: …)`. `_AuthRuntime` is a private class in the same file that holds the use cases built in `initialize`.
-- [ ] T043 [US1] Export `auth_micro_app.dart` and `auth_demo_data_source_in_production_exception.dart` from `auth-microapp/lib/auth_microapp.dart`.
-- [ ] T044 [P] [US1] Create the example's own screens in `auth-microapp/example/lib/example_screens.dart` (FR-049):
+  The route is `MicroAppRoute(path: signInRoutePath, requiresAuthentication: false, builder: …)`. Each part `initialize` builds that the micro app uses later is a private nullable field of `AuthMicroApp`, with no holder class: for now `AuthSessionTelemetry? _telemetry`, which `initialize` stops before building again and `dispose` stops. The repository stays local to `initialize`; US2 and later add one field per use case they need (`_signInUseCase`, `_checkExpiryUseCase`, `_signOutUseCase`), built from it in `initialize` and cleared in `dispose`. Changed in Phase 3 review: the `_AuthRuntime` holder was removed (user: "remove this"). Until US2 the route builds `const AuthSignInScreen()`, without the form state's group. Changed in Phase 3 review: the constructor takes no data source; the auth micro app registers its own (FR-009, L1a), and `initialize` keeps the instance `registerSingleton` returns: the demo, or the one a test registered under `auth` first.
+- [X] T043 [US1] Export `auth_micro_app.dart` and `auth_demo_data_source_in_production_exception.dart` from `auth-microapp/lib/auth_microapp.dart`.
+- [X] T044 [P] [US1] Create the example's own screens in `auth-microapp/example/lib/example_screens.dart` (FR-049):
   - `abstract final class ExampleScreens` holds `notFound(BuildContext, Uri location)` and `startupFailed(BuildContext, String? details, VoidCallback retry)`;
   - each only constructs a widget class, `ExampleNotFoundScreen` or `ExampleStartupFailedScreen`, with the English texts of [contracts/example-host.md](contracts/example-host.md#the-examples-own-screens-fr-049).
-- [ ] T045 [P] [US1] Create the sample micro app in two files:
+- [X] T045 [P] [US1] Create the sample micro app in two files:
   - `SampleMicroApp` in `auth-microapp/example/lib/sample/sample_micro_app.dart`: id `sample`, `homePath = '/sample'`, one route that requires sign-in, and no stored keys or endpoints;
   - `SampleScreen` in `auth-microapp/example/lib/sample/sample_screen.dart`: a `DsPageScaffold` "Signed in" that shows the identity from its context's `session.current` and follows `session.changes` (SM1).
 
   US4 adds the test-call button and US5 the sign-out button.
-- [ ] T046 [US1] Create `ExampleConfiguration` in `auth-microapp/example/lib/example_configuration.dart` and `main()` in `auth-microapp/example/lib/main.dart`, from the contract's `main.dart` split so tests share the configuration ([contracts/example-host.md](contracts/example-host.md#maindart)):
+- [X] T046 [US1] Create `ExampleConfiguration` in `auth-microapp/example/lib/example_configuration.dart` and `main()` in `auth-microapp/example/lib/main.dart`, from the contract's `main.dart` split so tests share the configuration ([contracts/example-host.md](contracts/example-host.md#maindart)):
   - `ExampleConfiguration.stateAdapter` is `const RiverpodStateAdapter()`, given to both the auth micro app and Core;
-  - `ExampleConfiguration.createAuth()` uses the example's demo settings: 800 ms, 60 s, and 5 min, and `stateAdapter`;
+  - `ExampleConfiguration.createAuth()` returns `AuthMicroApp(stateAdapter: stateAdapter)`; the auth micro app brings its own demo data source;
   - `ExampleConfiguration.build({required AppInfoEnvironment environment, required AuthMicroApp auth})` returns `CoreConfiguration(hostType: CoreHostType.example, microApps: [auth, SampleMicroApp()], sessionChanges: auth.sessionChanges, signInPath: auth.signInPath, …)`;
   - the base address is `https://api.auth-example.invalid`;
   - US3 adds the wrapper and US4 the interceptor.
@@ -654,12 +664,12 @@ The user's rule: "entities are the bridge between data models (coming from datas
   - clear the password controller after `invalidCredentials` and `accountLocked`;
   - announce a new message with `SemanticsService.sendAnnouncement(View.of(context), message, Directionality.of(context))`;
   - clear, then dispose, the password controller in `dispose` (FR-059).
-- [ ] T055 [US2] In `auth-microapp/lib/src/auth_micro_app.dart`, make the route's builder own the form state and hand the screen its sign-in. `AuthSignInUseCase` is built in `initialize`, and the route waits for the restore before it uses it:
+- [ ] T055 [US2] In `auth-microapp/lib/src/auth_micro_app.dart`, make the route's builder own the form state and hand the screen its sign-in. `AuthSignInUseCase` is built in `initialize` into the private field `AuthSignInUseCase? _signInUseCase`, cleared in `dispose`, and the route waits for the restore before it uses it:
 
   ```dart
   builder: (context, parameters, body) => StateScope.group(
     owns: [authSignInFormState],
-    child: AuthSignInScreen(signIn: _signIn), // _signIn awaits _keeper.restored, then _runtime!.signIn
+    child: AuthSignInScreen(signIn: _signIn), // _signIn awaits _keeper.restored, then _signInUseCase!
   ),
   ```
 
@@ -708,7 +718,7 @@ The user's rule: "entities are the bridge between data models (coming from datas
   }
   ```
 
-- [ ] T061 [US3] Add `Future<void> checkSessionExpiry()` to `auth-microapp/lib/src/auth_micro_app.dart`, with the dartdoc of [contracts/auth-micro-app.md](contracts/auth-micro-app.md#the-expiry-check). It awaits `_keeper.restored`, then `_runtime!.checkExpiry()`, and never throws (W1, W5).
+- [ ] T061 [US3] Add `Future<void> checkSessionExpiry()` to `auth-microapp/lib/src/auth_micro_app.dart`, with the dartdoc of [contracts/auth-micro-app.md](contracts/auth-micro-app.md#the-expiry-check). It awaits `_keeper.restored`, then runs `_checkExpiryUseCase`, an `AuthCheckExpiryUseCase?` field built in `initialize` and cleared in `dispose`, and never throws (W1, W5).
 - [ ] T062 [P] [US3] Create `ExampleAuthLifecycleWatcher` in `auth-microapp/example/lib/example_auth_lifecycle_watcher.dart`, a copy of `core_kit`'s watcher ([contracts/core-kit.md](contracts/core-kit.md#the-lifecycle-watcher), E5):
 
   ```dart
@@ -940,7 +950,7 @@ The user's rule: "entities are the bridge between data models (coming from datas
   }
   ```
 
-- [ ] T079 [US5] Make `dataEndpoints` in `auth-microapp/lib/src/auth_micro_app.dart` return `[AuthSignOutEndpointProvider(_signOut)]`. The provider is built in the constructor, and its `_signOut` awaits `_keeper.restored`, then calls `_runtime!.signOut()`. Core may register endpoints before `initialize`.
+- [ ] T079 [US5] Make `dataEndpoints` in `auth-microapp/lib/src/auth_micro_app.dart` return `[AuthSignOutEndpointProvider(_signOut)]`. The provider is built in the constructor, and its `_signOut` awaits `_keeper.restored`, then runs `_signOutUseCase!`, an `AuthSignOutUseCase?` field built in `initialize` and cleared in `dispose`. Core may register endpoints before `initialize`.
 - [ ] T080 [US5] Add "Sign out" to `auth-microapp/example/lib/sample/sample_screen.dart`. It requests `const InterModuleEndpoint(url: '/auth/v1/sign-out')` through the context's `communication`, and Core's guard then shows sign-in (SM3, SM4).
 
 **Checkpoint**: T074–T076 pass. In the example, "Sign out" reaches the sign-in screen within 2 s, and `grace` signs in next (quickstart V7, steps 4–5).
@@ -1106,7 +1116,6 @@ The user's rule: "entities are the bridge between data models (coming from datas
         required CoreStartupExceptionBuilder startupExceptionBuilder,
         AppInfoEnvironment environment = AppInfoEnvironment.development,
         List<CoreApiInterceptor> apiInterceptors = const [],
-        AuthRemoteDataSource? dataSource,
       }) => CoreConfiguration(
         hostType: CoreHostType.example,
         microApps: microApps,
@@ -1117,12 +1126,12 @@ The user's rule: "entities are the bridge between data models (coming from datas
         initialLocation: '/sample',
         notFoundBuilder: notFoundBuilder,
         startupExceptionBuilder: startupExceptionBuilder,
-      ).withAuth(dataSource: dataSource);
+      ).withAuth();
     }
     ```
 
   - `sample_host_screens.dart`: `abstract final class SampleHostScreens` with `notFound` and `startupFailed`, each constructing a plain widget class. The "startup failed" screen has a "Try again" button that calls `retry`, for T109.
-  - `core_kit_test_host.dart`: `CoreKitTestHost.start(tester, {required microApps, …, onStartupException})` builds the configuration through `SampleHostStartup.configuration(…)` with `SampleHostScreens`, adds `.copyWith(overrides: …)` registering one `CoreKitTestStore` as the general `KeyValueStore` and another as the unnamed `SecureKeyValueStore`, both kept for the whole test so a stored session survives a second startup, runs `CoreBootstrap.run(tester.pumpWidget, …)`, disposes the runtime in `addTearDown`, and settles, as `core/test/support/core_test_host.dart` does. T099–T101 call `SampleHostStartup.configuration(…)` directly, to inspect the configuration without starting Core.
+  - `core_kit_test_host.dart`: `CoreKitTestHost.start(tester, {required microApps, …, onStartupException})` builds the configuration through `SampleHostStartup.configuration(…)` with `SampleHostScreens`, adds `.copyWith(overrides: …)` registering one `CoreKitTestStore` as the general `KeyValueStore` and another as the unnamed `SecureKeyValueStore`, both kept for the whole test so a stored session survives a second startup, starts Core and disposes it as `auth-microapp/test/support/auth_test_host.dart` does (unawaited, driven by `tester.runAsync` turns and pumps; awaiting `CoreBootstrap.run` in a widget test never returns), and settles. It lists a test-only micro app before the auth micro app, after `.withAuth()` (`copyWith(microApps: [registrar, ...microApps])`), whose `initialize` registers its `dataSource`, by default `AuthDemoRemoteDataSource(delay: Duration.zero)`, with `Injector.I.registerSingleton<AuthRemoteDataSource>(…, instanceName: AuthMicroApp.microAppId)`, as `auth-microapp/test/support/auth_test_data_source_micro_app.dart` does. T099–T101 call `SampleHostStartup.configuration(…)` directly, to inspect the configuration without starting Core.
 
 ### Tests for User Story 6
 
@@ -1147,7 +1156,7 @@ The user's rule: "entities are the bridge between data models (coming from datas
 - [ ] T107 [P] [US6] Write `core/packages/core_kit/test/integration/sign_out_test.dart` (US5 scenarios 1 and 5):
   - the sample micro app signs out through `/auth/v1/sign-out` and lands on sign-in;
   - `grace` signs in next, and the sample screen shows Grace.
-- [ ] T108 [P] [US6] Write `core/packages/core_kit/test/integration/production_test.dart` (US6 scenario 5): `.withAuth()` with no data source, started in production, reaches `onStartupException` with `AuthDemoDataSourceInProductionException`, before the first screen.
+- [ ] T108 [P] [US6] Write `core/packages/core_kit/test/integration/production_test.dart` (US6 scenario 5): `.withAuth()`, with no test data source registered first, started in production, reaches `onStartupException` with `AuthDemoDataSourceInProductionException`, before the first screen.
 - [ ] T109 [P] [US6] Write `core/packages/core_kit/test/integration/retry_test.dart` (US3 scenario 7). With `[FlakyMicroApp()]`, startup stops after the auth micro app restored. Tapping "Try again" re-runs it, and the session is followed again from its current state:
   - signed out leads to the sign-in screen;
   - with a stored session from a previous sign-in, it leads to `/sample`.
@@ -1187,14 +1196,14 @@ The user's rule: "entities are the bridge between data models (coming from datas
 
   ```dart
   extension CoreKitAuth on CoreConfiguration {
-    CoreConfiguration withAuth({AuthRemoteDataSource? dataSource}) {
+    CoreConfiguration withAuth() {
       final conflicts = {
         if (sessionChanges != null) CoreKitAuthConflictType.sessionChanges,
         if (signInPath != null) CoreKitAuthConflictType.signInPath,
         if (microApps.any((app) => app.id == AuthMicroApp.microAppId)) CoreKitAuthConflictType.authMicroApp,
       };
       if (conflicts.isNotEmpty) throw CoreKitAuthConflictException(conflicts: conflicts); // K1, K5
-      final auth = AuthMicroApp(dataSource: dataSource ?? AuthDemoRemoteDataSource(), stateAdapter: stateAdapter); // K2
+      final auth = AuthMicroApp(stateAdapter: stateAdapter); // K2: it registers its own data source
       return copyWith(                                                                      // K3
         microApps: [auth, ...microApps],
         sessionChanges: auth.sessionChanges,

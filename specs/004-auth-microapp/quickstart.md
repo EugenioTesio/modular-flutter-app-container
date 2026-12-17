@@ -103,7 +103,7 @@ cd auth-microapp/example && flutter run
 
 ## V7. Renewal, expiry, sign-out, and switching users in the example (US3–US5)
 
-With the example's lifetimes (60 s access, 5 min refresh):
+With the auth micro app's demo lifetimes (60 s access, 5 min refresh):
 
 1. Signed in, tap "Send a test call" at once. **Expect**: the outcome is `noConnectivity`, and Core's log shows the call with `Authorization` masked, owned by `sample` (US4 scenario 1).
 2. Wait 40 seconds and tap again. **Expect**: the auth micro app logs "Access token renewed" before the call, and the call goes out with the new token, masked (US4 scenario 3).
