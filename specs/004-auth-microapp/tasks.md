@@ -691,30 +691,32 @@ The user's rule: "entities are the bridge between data models (coming from datas
 
 ### Tests for User Story 3
 
-- [ ] T056 [P] [US3] Write `auth-microapp/test/domain/use_cases/restore_session_test.dart`, with a `ControlledClock` and stored values written through `AuthTestSessions.stored(session)`, which encodes an `AuthStoredSessionModel`:
+- [X] T056 [P] [US3] Write `auth-microapp/test/domain/use_cases/restore_session_test.dart`, with a `ControlledClock` and stored values written through `AuthTestSessions.stored(session)`, which encodes an `AuthStoredSessionModel`:
   - a valid session restores as `Authenticated` (US3 scenario 1);
   - an expired refresh token restores as signed out, with the stored value deleted (scenario 2, SC-003);
   - an unreadable, incomplete, or unknown-format value is deleted with a warning that names its cause and no value (scenario 3);
   - a session whose refresh token was renewed restores after the first one's lifetime has passed (scenario 8);
   - the store is read exactly once, and the network never (FR-034).
-- [ ] T057 [P] [US3] Write `auth-microapp/test/domain/use_cases/check_expiry_test.dart`, covering rules W2–W5 ([contracts/auth-micro-app.md](contracts/auth-micro-app.md#the-expiry-check)):
+- [X] T057 [P] [US3] Write `auth-microapp/test/domain/use_cases/check_expiry_test.dart`, covering rules W2–W5 ([contracts/auth-micro-app.md](contracts/auth-micro-app.md#the-expiry-check)):
   - an expired refresh token: the stored session is deleted, then `Unauthenticated()` is published (scenario 4);
   - a valid one, or signed out: nothing changes and nothing is published (scenario 5);
   - no renewal is ever sent;
   - before the restore, it waits.
-- [ ] T058 [P] [US3] Write `auth-microapp/test/micro_app/auth_micro_app_session_test.dart`, on the real Core through `AuthTestHost`:
+- [X] T058 [P] [US3] Write `auth-microapp/test/micro_app/auth_micro_app_session_test.dart`, on the real Core through `AuthTestHost`:
   - `checkSessionExpiry()` through `AuthMicroApp`;
   - Core's retry: with `AuthProbeMicroApp(failFirstInitialize: true)`, the first startup stops after the auth micro app restored. Tapping "Try again" re-runs it, and Core's new listener first gets the current state: signed out, or signed in from a session stored before (SS3, US3 scenario 7);
   - `sessionChanges` never closes.
-- [ ] T059 [P] [US3] Write `auth-microapp/example/test/example_auth_lifecycle_watcher_test.dart`, driven by `tester.binding.handleAppLifecycleStateChanged(…)`:
+- [X] T059 [P] [US3] Write `auth-microapp/example/test/example_auth_lifecycle_watcher_test.dart`, driven by `tester.binding.handleAppLifecycleStateChanged(…)`:
   - a change from `paused` to `resumed` runs `onResume` once;
   - `inactive`, `hidden`, and `paused` alone run nothing;
   - the child isn't rebuilt;
   - the listener is disposed with the widget.
 
+  As built: the test sets `resumed` before it builds the watcher, because a change to `resumed` while the watcher is already listening counts as a resume.
+
 ### Implementation for User Story 3
 
-- [ ] T060 [P] [US3] Implement `AuthCheckExpiryUseCase` in `auth-microapp/lib/src/domain/use_cases/check_expiry.dart`:
+- [X] T060 [P] [US3] Implement `AuthCheckExpiryUseCase` in `auth-microapp/lib/src/domain/use_cases/check_expiry.dart`:
 
   ```dart
   Future<void> call() async {
@@ -724,8 +726,10 @@ The user's rule: "entities are the bridge between data models (coming from datas
   }
   ```
 
-- [ ] T061 [US3] Add `Future<void> checkSessionExpiry()` to `auth-microapp/lib/src/auth_micro_app.dart`, with the dartdoc of [contracts/auth-micro-app.md](contracts/auth-micro-app.md#the-expiry-check). It awaits `_keeper.restored`, then runs `_checkExpiryUseCase`, an `AuthCheckExpiryUseCase?` field built in `initialize` and cleared in `dispose`, and never throws (W1, W5).
-- [ ] T062 [P] [US3] Create `ExampleAuthLifecycleWatcher` in `auth-microapp/example/lib/example_auth_lifecycle_watcher.dart`, a copy of `core_kit`'s watcher ([contracts/core-kit.md](contracts/core-kit.md#the-lifecycle-watcher), E5):
+  As built: the use case also awaits `_keeper.restored` first, so it waits on its own as well as through `checkSessionExpiry`. It holds the awaited values in local finals rather than nesting the `await` inside the expression.
+
+- [X] T061 [US3] Add `Future<void> checkSessionExpiry()` to `auth-microapp/lib/src/auth_micro_app.dart`, with the dartdoc of [contracts/auth-micro-app.md](contracts/auth-micro-app.md#the-expiry-check). It awaits `_keeper.restored`, then runs `_checkExpiryUseCase`, an `AuthCheckExpiryUseCase?` field built in `initialize` and cleared in `dispose`, and never throws (W1, W5).
+- [X] T062 [P] [US3] Create `ExampleAuthLifecycleWatcher` in `auth-microapp/example/lib/example_auth_lifecycle_watcher.dart`, a copy of `core_kit`'s watcher ([contracts/core-kit.md](contracts/core-kit.md#the-lifecycle-watcher), E5):
 
   ```dart
   final class ExampleAuthLifecycleWatcher extends StatefulWidget {
@@ -760,7 +764,7 @@ The user's rule: "entities are the bridge between data models (coming from datas
   }
   ```
 
-- [ ] T063 [US3] In `auth-microapp/example/lib/example_configuration.dart`, set `appWrappers: [ExampleAuthLifecycleWatcher.wrapperFor(auth)]`. Extend `auth-microapp/example/test/wiring_test.dart` so the watcher is the first and only app wrapper (E2).
+- [X] T063 [US3] In `auth-microapp/example/lib/example_configuration.dart`, set `appWrappers: [ExampleAuthLifecycleWatcher.wrapperFor(auth)]`. Extend `auth-microapp/example/test/wiring_test.dart` so the watcher is the first and only app wrapper (E2).
 
 **Checkpoint**: T056–T059 pass. In the example, leaving the app in the background for more than 5 minutes leads to the sign-in screen on return (quickstart V7, step 3).
 
