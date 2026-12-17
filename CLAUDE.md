@@ -56,8 +56,8 @@ The role noun is, for example, "Contract that…", "Value that…", "Exception r
 
 Foundations holds contracts and never implements them. Every implementation lives in Core.
 
-- **Core** implements every contract it gives micro apps: the 12 capabilities, `InterModuleCommunication`, and `InjectorAbstraction` (as `InjectorImpl`).
-- **Micro apps** implement only the contracts they offer: `MicroApp`, `DataEndpointProvider`, and `WidgetEndpointProvider`.
+- **Core** implements every contract it gives micro apps: the 12 capabilities, `InterModuleCommunication`, `InjectorAbstraction` (as `InjectorImpl`), and the handlers `ApiCallRequestHandler` and `ApiCallErrorHandler` it passes to API call interceptors.
+- **Micro apps** implement only the contracts they offer: `MicroApp`, `DataEndpointProvider`, `WidgetEndpointProvider`, and `ApiCallInterceptor`, for an interceptor a micro app gives hosts to list in `CoreConfiguration.apiInterceptors`, as the auth micro app does with `apiCallInterceptor`. The implementation stays internal; hosts list the instance as it is, with no adapter.
 - **The App Shell** passes its own vendor-backed implementations, such as `Analytics` over Firebase, through `CoreConfiguration`.
 - **Tests and examples** may hold fakes in `test/` and `example/`.
 
@@ -107,6 +107,65 @@ final class InMemoryKeyValueStore implements KeyValueStore { … } // belongs in
 - Scope names to their feature: `AppInfoEnvironment`, `BoolFeatureFlag`, `DevicePermissionStatus`. Avoid generic names.
 - Don't write loose top-level helpers. Group them as static methods of a class, and don't invent a helper the SDK already provides (use `mapEquals`/`setEquals`).
 - Use explicit field names, such as `queryParams`, not `query`.
+- In a clean-architecture data layer, a data source that talks to a backend is a `…RemoteDataSource` (`AuthRemoteDataSource`), and every model ends in `Model` and lives in `lib/src/data/models/` (`AuthTokenModel`). Domain entities keep plain names (`AuthSession`).
+
+### Clean architecture in micro apps
+
+Entities are the bridge between the models that data sources return and the presentation layer:
+
+- **Models** come from data sources. Each one ends in `Model`, lives in `lib/src/data/models/`, and has `factory X.fromJson(Map<String, Object?>)` and `Map<String, Object?> toJson()`. `fromJson` throws a `FormatException` that names the field, never its value. Models are plain classes with final fields: no `Equatable`, and no conversion to or from entities.
+- **Mappers** live in `lib/src/domain/mappers/`: one `abstract final class …Mapper` per model, with static `toEntity(model)` and `fromEntity(entity)`. They are the only domain files allowed to import `lib/src/data/models/`, so neither a model nor an entity knows the other.
+- **The repository** calls the mappers. No model reaches the presentation layer.
+- **Entities** extend `Equatable`, list every field in `props`, and have `copyWith`, so they're immutable and compare by value. Only entities extend `Equatable`: events and exceptions that need value equality write `==` and `hashCode`. `Equatable` comes from Foundations, which re-exports it: never add `equatable` to a micro app's `pubspec.yaml`.
+- `Equatable.toString` prints every prop in debug builds, so an entity that holds a token, a password, or personal data overrides `toString` to show only what's present. Models that hold them do the same.
+
+```dart
+// lib/src/data/models/accounts_balance_model.dart
+final class AccountsBalanceModel {
+  const AccountsBalanceModel({required this.accountId, required this.amountCents});
+
+  factory AccountsBalanceModel.fromJson(Map<String, Object?> json) => AccountsBalanceModel(
+    accountId: switch (json['account_id']) {
+      final String value when value.isNotEmpty => value,
+      _ => throw const FormatException('AccountsBalanceModel: account_id is missing or empty'),
+    },
+    amountCents: switch (json['amount_cents']) {
+      final int value => value,
+      _ => throw const FormatException('AccountsBalanceModel: amount_cents is not an integer'),
+    },
+  );
+
+  final String accountId;
+  final int amountCents;
+
+  Map<String, Object?> toJson() => {'account_id': accountId, 'amount_cents': amountCents};
+}
+
+// lib/src/domain/entities/accounts_balance.dart
+final class AccountsBalance extends Equatable {
+  const AccountsBalance({required this.accountId, required this.amountCents});
+
+  final String accountId;
+  final int amountCents;
+
+  AccountsBalance copyWith({String? accountId, int? amountCents}) => AccountsBalance(
+    accountId: accountId ?? this.accountId,
+    amountCents: amountCents ?? this.amountCents,
+  );
+
+  @override
+  List<Object?> get props => [accountId, amountCents];
+}
+
+// lib/src/domain/mappers/accounts_balance_mapper.dart
+abstract final class AccountsBalanceMapper {
+  static AccountsBalance toEntity(AccountsBalanceModel model) =>
+      AccountsBalance(accountId: model.accountId, amountCents: model.amountCents);
+
+  static AccountsBalanceModel fromEntity(AccountsBalance entity) =>
+      AccountsBalanceModel(accountId: entity.accountId, amountCents: entity.amountCents);
+}
+```
 
 ### Tests
 
