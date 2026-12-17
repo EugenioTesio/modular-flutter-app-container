@@ -605,11 +605,11 @@ The user's rule: "entities are the bridge between data models (coming from datas
 
 ### Tests for User Story 2
 
-- [ ] T047 [P] [US2] Write `auth-microapp/test/domain/use_cases/sign_in_test.dart`, run with the demo and with `ScriptedRemoteDataSource`:
+- [X] T047 [P] [US2] Write `auth-microapp/test/domain/use_cases/sign_in_test.dart`, run with the demo and with `ScriptedRemoteDataSource`:
   - success saves, then publishes `Authenticated(identity)` (US2 scenario 1);
   - each `AuthExceptionType` returns `Err` and records `AuthSignInExceptionEvent`, with the session staying signed out (scenarios 3–5, 12);
   - a write that doesn't succeed keeps the user signed in for this run, with the warning and the handled error (FR-036).
-- [ ] T048 [P] [US2] Write `auth-microapp/test/presentation/sign_in/auth_sign_in_screen_test.dart`, covering rules S1–S12 of [contracts/sign-in-screen.md](contracts/sign-in-screen.md#behavior) (US2 scenarios 1–8 and 12):
+- [X] T048 [P] [US2] Write `auth-microapp/test/presentation/sign_in/auth_sign_in_screen_test.dart`, covering rules S1–S12 of [contracts/sign-in-screen.md](contracts/sign-in-screen.md#behavior) (US2 scenarios 1–8 and 12):
   - empty fields;
   - trimming, while long and non-Latin input is kept as typed;
   - a second tap while submitting sends nothing;
@@ -620,22 +620,24 @@ The user's rule: "entities are the bridge between data models (coming from datas
   - a lifecycle change while submitting doesn't cancel the sign-in.
 
   Each test starts the real Core through `AuthTestHost`, which lands on the sign-in screen with Core's theme, localizations, and root state scope, as every host shows it.
-- [ ] T049 [P] [US2] Write `auth-microapp/test/presentation/sign_in/auth_sign_in_accessibility_test.dart` (US2 scenarios 9–10, SC-010):
+- [X] T049 [P] [US2] Write `auth-microapp/test/presentation/sign_in/auth_sign_in_accessibility_test.dart` (US2 scenarios 9–10, SC-010):
   - `androidTapTargetGuideline`, `iOSTapTargetGuideline`, `labeledTapTargetGuideline`, and `textContrastGuideline` pass in the idle, error, and submitting states;
   - a new message is announced and sits in a live region;
   - at `TextScaler.linear(2.0)` on a 320 × 568 surface, there's no overflow and every control can be scrolled to;
   - the fields have the username and password autofill hints inside an `AutofillGroup` (scenario 11; the device check is in T092).
 
   Each test starts Core through `AuthTestHost`, after setting the surface size on `tester.view` and the text scale on `tester.platformDispatcher`. Follow `design-system/test/support/ds_a11y_harness.dart` for the guideline checks.
-- [ ] T050 [P] [US2] Write `auth-microapp/example/test/sign_in_flow_test.dart`: start the example with zero delay, sign in as `ada` / `demo-pass-1`, and reach `/sample`, which shows "Ada Demo" and `ada@example.com` (US2 scenario 1 through Core's guard, SC-002).
+- [X] T050 [P] [US2] Write `auth-microapp/example/test/sign_in_flow_test.dart`: start the example with the auth micro app's own demo, whose 600 ms delay passes in the test's fake time, sign in as `ada` / `demo-pass-1`, and reach `/sample`, which shows "Ada Demo" and `ada@example.com` (US2 scenario 1 through Core's guard, SC-002).
 
 ### Implementation for User Story 2
 
-- [ ] T051 [P] [US2] Create `AuthSignInFieldError { required }`, `AuthSignInFormState`, and its declaration `final AppState<AuthSignInFormState> authSignInFormState = AppState<AuthSignInFormState>.grouped(const AuthSignInFormState())` in `auth-microapp/lib/src/presentation/sign_in/auth_sign_in_form_state.dart`:
+- [X] T051 [P] [US2] Create `AuthSignInFieldError { required }`, `AuthSignInFormState`, and its declaration `final AppState<AuthSignInFormState> authSignInFormState = AppState<AuthSignInFormState>.grouped(const AuthSignInFormState())` in `auth-microapp/lib/src/presentation/sign_in/auth_sign_in_form_state.dart`:
   - the fields are data-model.md `AuthSignInFormState.usernameError`, `AuthSignInFormState.passwordError`, `AuthSignInFormState.outcome`, `AuthSignInFormState.isSubmitting`, and `AuthSignInFormState.isPasswordVisible`;
   - it is immutable, with value equality;
   - no text is held in the state.
-- [ ] T052 [P] [US2] Implement `AuthSignInUseCase` in `auth-microapp/lib/src/domain/use_cases/sign_in.dart`:
+
+  As built: `AppState.grouped` takes a factory, so the declaration is `AppState<AuthSignInFormState>.grouped(AuthSignInFormState.new, debugName: 'authSignInFormState')`. The state is not an entity, so it writes `==` and `hashCode` by hand, and its `copyWith` clears a nullable field when given `null`. The same file holds `AuthSignInField { username, password }`, for `clearFieldError`.
+- [X] T052 [P] [US2] Implement `AuthSignInUseCase` in `auth-microapp/lib/src/domain/use_cases/sign_in.dart`:
 
   ```dart
   Future<Result<void, AuthException>> call(AuthCredentials credentials) async {
@@ -651,20 +653,24 @@ The user's rule: "entities are the bridge between data models (coming from datas
   }
   ```
 
-- [ ] T053 [US2] Implement `AuthSignInController` in `auth-microapp/lib/src/presentation/sign_in/auth_sign_in_controller.dart` (after T051–T052):
+- [X] T053 [US2] Implement `AuthSignInController` in `auth-microapp/lib/src/presentation/sign_in/auth_sign_in_controller.dart` (after T051–T052):
   - it holds the form's `StateStore<AuthSignInFormState>` and the sign-in use case;
   - `Future<AuthExceptionType?> submit({required String username, required String password})` follows S1–S3 and S5–S8: it returns at once while `isSubmitting` is set, validates the trimmed username and the password, clears `outcome`, and sets `isSubmitting`;
   - it then sends `AuthCredentials(username: trimmed, password: password)` and stores the outcome;
   - `togglePasswordVisibility()` and `clearFieldError(…)` cover S9 and S10;
   - it never navigates (FR-022).
-- [ ] T054 [US2] Add the behavior to `auth-microapp/lib/src/presentation/sign_in/auth_sign_in_screen.dart` (after T053):
+
+  As built: it takes the sign-in as a function, `Future<Result<void, AuthException>> Function(AuthCredentials)`, which `AuthMicroApp._signIn` gives the screen (T055), and it skips store updates once the form's store is closed.
+- [X] T054 [US2] Add the behavior to `auth-microapp/lib/src/presentation/sign_in/auth_sign_in_screen.dart` (after T053):
   - read the store with `context.store(authSignInFormState)` and rebuild from it with `store.watch(…)`;
   - wire `onSubmitted` and the primary action to `submit`, with `onPressed: null` while submitting;
   - show `DsInlineMessage(tone: DsFeedbackTone.error, title: …, message: …)` for the outcome;
   - clear the password controller after `invalidCredentials` and `accountLocked`;
   - announce a new message with `SemanticsService.sendAnnouncement(View.of(context), message, Directionality.of(context))`;
   - clear, then dispose, the password controller in `dispose` (FR-059).
-- [ ] T055 [US2] In `auth-microapp/lib/src/auth_micro_app.dart`, make the route's builder own the form state and hand the screen its sign-in. `AuthSignInUseCase` is built in `initialize` into the private field `AuthSignInUseCase? _signInUseCase`, cleared in `dispose`, and the route waits for the restore before it uses it:
+
+  As built: `DsInlineMessage` is a live region itself, so the screen adds no `Semantics(liveRegion: true)` of its own. `AuthLocalizations.signInError(type)` maps the outcome to its message, so the screen needs no helper method.
+- [X] T055 [US2] In `auth-microapp/lib/src/auth_micro_app.dart`, make the route's builder own the form state and hand the screen its sign-in. `AuthSignInUseCase` is built in `initialize` into the private field `AuthSignInUseCase? _signInUseCase`, cleared in `dispose`, and the route waits for the restore before it uses it:
 
   ```dart
   builder: (context, parameters, body) => StateScope.group(
