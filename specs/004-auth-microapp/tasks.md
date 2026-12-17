@@ -976,7 +976,7 @@ The Phase 6 review moved the contract to Foundations, with `onRequest` and `onEr
 
 ### Tests for User Story 5
 
-- [ ] T074 [P] [US5] Write `auth-microapp/test/domain/use_cases/sign_out_test.dart`, covering rules SO1–SO4 ([contracts/auth-micro-app.md](contracts/auth-micro-app.md#sign-out)):
+- [X] T074 [P] [US5] Write `auth-microapp/test/domain/use_cases/sign_out_test.dart`, covering rules SO1–SO4 ([contracts/auth-micro-app.md](contracts/auth-micro-app.md#sign-out)):
   - the order: epoch, delete, publish, event, then revoke (US5 scenario 1);
   - with a revocation that never completes, `Unauthenticated()` is published within 2 s under `fake_async` (SC-012);
   - a revocation that doesn't succeed warns by type with no token (scenario 2);
@@ -984,12 +984,14 @@ The Phase 6 review moved the contract to Foundations, with `onRequest` and `onEr
   - two at once publish once and revoke once (scenario 4);
   - a delete that doesn't succeed still ends the session for this run;
   - sign out, then sign in as `grace`, publishes `Authenticated` with Grace's identity (scenario 5).
-- [ ] T075 [P] [US5] Write `auth-microapp/test/presentation/inter_module/auth_sign_out_endpoint_provider_test.dart`:
+
+  As built: `AuthRenewalHarness` gains `signIn` and `signOut`, and `ScriptedRemoteDataSource` an `onRevoke` callback, which shows that the epoch, the delete, and the published state come before the revocation. The ended event is recorded before it too, but the events stream delivers it asynchronously, so the test checks the event on its own. `end_session_test.dart` already covers the epoch before the delete.
+- [X] T075 [P] [US5] Write `auth-microapp/test/presentation/inter_module/auth_sign_out_endpoint_provider_test.dart`:
   - the endpoint is `/auth/v1/sign-out`, with no parameters;
   - it answers `success({})` once `Unauthenticated()` is published, without waiting for the revocation;
   - it answers `success({})` when signed out;
   - Core registers it, and the probe micro app requests it through its context's `communication`, on the real Core through `AuthTestHost` (FR-042, FR-044).
-- [ ] T076 [P] [US5] Write `auth-microapp/test/presentation/api/auth_late_renewal_test.dart` for US5 scenario 6 (C8; depends on US4):
+- [X] T076 [P] [US5] Write `auth-microapp/test/presentation/api/auth_late_renewal_test.dart` for US5 scenario 6 (C8; depends on US4):
   - a renewal is held on a `Completer`, and three calls wait on it, sent through `AuthRenewalHarness.request`, which runs `onRequest` with a recording handler (T073c);
   - sign out, then release the answer;
   - the answer's tokens are revoked, nothing is stored, every call gets `unauthorized`, `AuthLateRenewalDiscardedEvent` is recorded, and the session stays signed out;
@@ -997,7 +999,7 @@ The Phase 6 review moved the contract to Foundations, with `onRequest` and `onEr
 
 ### Implementation for User Story 5
 
-- [ ] T077 [US5] Implement `AuthSignOutUseCase` in `auth-microapp/lib/src/domain/use_cases/sign_out.dart`:
+- [X] T077 [US5] Implement `AuthSignOutUseCase` in `auth-microapp/lib/src/domain/use_cases/sign_out.dart`:
 
   ```dart
   Future<void>? _inFlight;
@@ -1010,7 +1012,7 @@ The Phase 6 review moved the contract to Foundations, with `onRequest` and `onEr
   }
   ```
 
-- [ ] T078 [US5] Implement `AuthSignOutEndpointProvider` in `auth-microapp/lib/src/presentation/inter_module/auth_sign_out_endpoint_provider.dart`, following data-model.md Sign-out endpoint (type, parameters, answer, and errors):
+- [X] T078 [US5] Implement `AuthSignOutEndpointProvider` in `auth-microapp/lib/src/presentation/inter_module/auth_sign_out_endpoint_provider.dart`, following data-model.md Sign-out endpoint (type, parameters, answer, and errors):
 
   ```dart
   final class AuthSignOutEndpointProvider implements DataEndpointProvider {
@@ -1030,8 +1032,12 @@ The Phase 6 review moved the contract to Foundations, with `onRequest` and `onEr
   }
   ```
 
-- [ ] T079 [US5] Make `dataEndpoints` in `auth-microapp/lib/src/auth_micro_app.dart` return `[AuthSignOutEndpointProvider(_signOut)]`. The provider is built in the constructor, and its `_signOut` awaits `_keeper.restored`, then runs `_signOutUseCase!`, an `AuthSignOutUseCase?` field built in `initialize` and cleared in `dispose`. Core may register endpoints before `initialize`.
-- [ ] T080 [US5] Add "Sign out" to `auth-microapp/example/lib/sample/sample_screen.dart`. It requests `const InterModuleEndpoint(url: '/auth/v1/sign-out')` through the context's `communication`, and Core's guard then shows sign-in (SM3, SM4).
+- [X] T079 [US5] Make `dataEndpoints` in `auth-microapp/lib/src/auth_micro_app.dart` return `[AuthSignOutEndpointProvider(_signOut)]`. The provider is built in the constructor, and its `_signOut` awaits `_keeper.restored`, then runs `_signOutUseCase!`, an `AuthSignOutUseCase?` field built in `initialize` and cleared in `dispose`. Core may register endpoints before `initialize`.
+
+  As built: the provider is a `late final` field, because an initializer can't reference `this`, and `_signOut` does nothing when `dispose` has cleared the use case, as the other closures do.
+- [X] T080 [US5] Add "Sign out" to `auth-microapp/example/lib/sample/sample_screen.dart`. It requests `const InterModuleEndpoint(url: '/auth/v1/sign-out')` through the context's `communication`, and Core's guard then shows sign-in (SM3, SM4).
+
+  As built: `SampleScreen` takes the context's `communication`. `example/test/sign_out_flow_test.dart` signs `ada` out, checks the sign-in screen shows within 2 s, and signs `grace` in.
 
 **Checkpoint**: T074–T076 pass. In the example, "Sign out" reaches the sign-in screen within 2 s, and `grace` signs in next (quickstart V7, steps 4–5).
 
