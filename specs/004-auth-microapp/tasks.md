@@ -1053,11 +1053,11 @@ The Phase 6 review moved the contract to Foundations, with `onRequest` and `onEr
 
 ### Tests for User Story 7
 
-- [ ] T081 [P] [US7] Write `auth-microapp/test/architecture/layer_rules_test.dart` ([research R3](research.md#r3-clean-architecture-layout-and-the-test-that-enforces-it), US7 scenario 1). It parses every `import` and `export` under `auth-microapp/lib/src/**`, and fails when:
+- [X] T081 [P] [US7] Write `auth-microapp/test/architecture/layer_rules_test.dart` ([research R3](research.md#r3-clean-architecture-layout-and-the-test-that-enforces-it), US7 scenario 1). It parses every `import` and `export` under `auth-microapp/lib/src/**`, and fails when:
   - `domain/` reaches `data/`, `presentation/`, `l10n/`, `package:flutter/`, or any package but Foundations, except that `domain/mappers/` may reach `data/models/`;
   - `presentation/` reaches `data/`;
   - any file reaches `package:core`, `package:core_kit`, or a micro app.
-- [ ] T082 [P] [US7] Add `auth-microapp/test/support/data_source_variants.dart`, and make every suite under `auth-microapp/test/domain/` and `auth-microapp/test/presentation/` run once per data source, passing the variant's data source to the use cases or to `AuthTestHost`, with 0 changes to `lib/` (US7 scenario 2, SC-007):
+- [X] T082 [P] [US7] Add `auth-microapp/test/support/data_source_variants.dart`, and make every suite under `auth-microapp/test/domain/` and `auth-microapp/test/presentation/` run once per data source, passing the variant's data source to the use cases or to `AuthTestHost`, with 0 changes to `lib/` (US7 scenario 2, SC-007):
 
   ```dart
   enum AuthDataSourceVariant { demo, scripted }
@@ -1071,13 +1071,20 @@ The Phase 6 review moved the contract to Foundations, with `onRequest` and `onEr
   }
   ```
 
-- [ ] T083 [P] [US7] Write `auth-microapp/test/data/repositories/auth_token_model_expiry_test.dart` (US7 scenario 3). A scripted answer with lifetimes of 90 s and 600 s arrives 5 s after the request, and the stored expiries are arrival + 90 s and arrival + 600 s, not request + lifetime.
+- [X] T083 [P] [US7] Write `auth-microapp/test/data/repositories/auth_token_model_expiry_test.dart` (US7 scenario 3). A scripted answer with lifetimes of 90 s and 600 s arrives 5 s after the request, and the stored expiries are arrival + 90 s and arrival + 600 s, not request + lifetime.
 
 ### Implementation for User Story 7
 
-- [ ] T084 [US7] Fix every violation T081–T083 find, in the files they name under `auth-microapp/lib/src/`. If there are none, record "no change" in the auth micro app's pull request description.
+- [X] T084 [US7] Fix every violation T081–T083 find, in the files they name under `auth-microapp/lib/src/`. If there are none, record "no change" in the auth micro app's pull request description.
 
-**Checkpoint**: `flutter test` in `auth-microapp/` passes, with every domain and presentation suite reported twice.
+**As built**:
+- T081: the rules are one function, checked against every file under `lib/src/` and against a table of allowed and refused imports, so a rule that stops refusing fails the suite. `domain/` also can't import `dart:ui`.
+- T082: both variants go through `ScriptedRemoteDataSource`, which records the calls and, in the demo variant, hands every call with no scripted answer to `AuthDemoRemoteDataSource`. Outcomes the demo can't produce (a rejected sign-in, an unreachable renewal, a thrown error, a late revocation) are scripted in both variants.
+- T082: the 13 suites that reach a data source run twice. Six don't reach one, so they run once: `auth_session_keeper_test.dart`, `entity_copy_with_test.dart`, the two mapper suites, `auth_session_telemetry_test.dart`, and `auth_session_publisher_test.dart`.
+- T083: covers a sign-in and a renewal.
+- T084: no change. `lib/` had no violation.
+
+**Checkpoint**: `flutter test` in `auth-microapp/` passes, with every domain and presentation suite that reaches a data source reported twice.
 
 ---
 
