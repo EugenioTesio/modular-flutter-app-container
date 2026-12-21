@@ -47,7 +47,8 @@ Each field shows its own message through `errorText`, `signIn.username.required`
 ## Accessibility (FR-019, SC-010)
 
 - Every field and button has its label as its semantics label. The progress state is announced by the button.
-- A new message is announced with `SemanticsService.sendAnnouncement(View.of(context), message, Directionality.of(context))`, and its container is a live region (US2 scenario 9).
+- A new message is announced through its live region only: `DsInlineMessage` is one, and Flutter has TalkBack and VoiceOver read it when it appears or its text changes. The screen sends no `SemanticsService` announcement, because TalkBack then read the message twice, and Android 16 deprecates announcements in favour of live regions (US2 scenario 9).
+- The controller removes the message while a sign-in runs, so each failed attempt's message is a new live region, and a repeated message is read again.
 - The widget tests run `androidTapTargetGuideline`, `iOSTapTargetGuideline`, `labeledTapTargetGuideline`, and `textContrastGuideline` on the idle, error, and submitting states.
 - At `TextScaler.linear(2.0)` on a 320 × 568 logical-pixel surface, nothing overflows, and every control can be reached by scrolling (US2 scenario 10).
 - Password managers fill both fields through the `AutofillGroup` and the hints (US2 scenario 11). The device check is manual ([quickstart V8](../quickstart.md#v8-device-checks-manual)).

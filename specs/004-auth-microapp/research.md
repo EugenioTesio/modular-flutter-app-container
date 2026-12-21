@@ -299,7 +299,7 @@ Every open question in the plan's Technical Context is resolved here. Each entry
   - **State**: `AuthSignInFormState`, an immutable value with field errors, the outcome message type, whether a sign-in is running, and whether the password is visible. It is declared as `AppState.grouped` (`authSignInFormState`), and owned by a `StateScope.group` that the route's builder puts around the screen, so it closes when the user leaves (FR-021). The text controllers stay in the screen's `State`, and the password controller is cleared on dispose (FR-059).
   - **Accessibility** (FR-019):
     - labels come from `DsTextField.label` and the buttons' labels;
-    - a new message is announced through `SemanticsService.sendAnnouncement`, with the view of the screen's context, and is also a live region;
+    - a new message is announced through its live region, which TalkBack and VoiceOver read when it appears; an explicit `SemanticsService.sendAnnouncement` was dropped on 2026-12-21, because TalkBack read the message twice, and Android 16 deprecates announcements;
     - the guideline checks in the widget tests: `androidTapTargetGuideline`, `iOSTapTargetGuideline`, `labeledTapTargetGuideline`, and `textContrastGuideline`;
     - an overflow test at `TextScaler.linear(2.0)` on a 320 × 568 surface.
   - **No navigation** (FR-022): on success, the screen only stops its progress. Core's guard leaves the sign-in route when the signed-in state arrives.
