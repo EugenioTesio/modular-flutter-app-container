@@ -1154,11 +1154,13 @@ The Phase 6 review moved the contract to Foundations, with `onRequest` and `onEr
   - Finding: TalkBack reads a new message twice, once for `SemanticsService.sendAnnouncement` and again for the live region ("Couldn't sign in / The username or password is incorrect."). The sign-in contract asks for both. Android 16 deprecates announcements in favour of live regions.
     - Fixed 2026-12-21: the screen no longer sends the announcement, and the live region alone announces the message. Flutter's engine reads a live region on both platforms when it appears or its text changes. On iOS it posts an announcement with the region's label, so VoiceOver read the message twice too. The controller already removes the message while a sign-in runs, so a repeated failure brings a new live region and is read again. `auth_sign_in_accessibility_test.dart` checks that no announcement is sent, and that a second identical failure's message is a new semantics node. The sign-in contract and research R12 changed to match. Re-checked on the emulator with TalkBack: a first wrong password and an identical second one are each read once, from the live region.
   - Still open: VoiceOver on a physical iPhone, and Android autofill with a password manager that holds `ada`.
-- [ ] T093 Release, with the user's go-ahead at each outward step:
+- [X] T093 Release, with the user's go-ahead at each outward step:
   0. first Core `v0.4.0` (T090a): open the pull request `004-state-adapter-in-injector` → `main` in `modular-flutter-app-core`, merge it, tag `v0.4.0` on the merge commit, and push the tag. Then delete the auth micro app's two `pubspec_overrides.yaml` files, run `flutter pub get` in `auth-microapp/` and `auth-microapp/example/`, and commit the locks, which now resolve Core at `v0.4.0`. Done 2026-12-21: [modular-flutter-app-core#5](https://github.com/EugenioTesio/modular-flutter-app-core/pull/5) merged as `23901eb`, tagged `v0.4.0`; the auth micro app's locks in `7754858`;
   1. open the pull request `004-auth-microapp` → `main` in `modular-flutter-app-auth-microapp`;
   2. merge it;
   3. tag `v0.1.0` on the merge commit, and push the tag (FR-004).
+
+  Done 2026-12-21: [modular-flutter-app-auth-microapp#1](https://github.com/EugenioTesio/modular-flutter-app-auth-microapp/pull/1) merged as `fd65502`, tagged `v0.1.0`. T092's two open checks (VoiceOver, Android autofill) were left for after the release.
 
   ```bash
   git -C auth-microapp tag -a v0.1.0 -m "auth_microapp 0.1.0" && git -C auth-microapp push origin v0.1.0
