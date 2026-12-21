@@ -1351,7 +1351,7 @@ The Phase 6 review moved the contract to Foundations, with `onRequest` and `onEr
   - `core/packages/core_kit/CHANGELOG.md`: the `0.1.0` entry, stating the Core and auth micro app versions it builds on;
   - `core/README.md`: a short section, "Sign-in with `core_kit`", that points hosts that need sign-in to `packages/core_kit/` and says to depend on it in place of `core` (FR-053, FR-066).
 - [X] T118 [US6] Run `flutter analyze && dart doc --dry-run && flutter test` in `core/packages/core_kit/` until there are 0 issues and every suite passes (FR-062, FR-056; quickstart V9). Then run `flutter analyze && flutter test` in `core/`: Core still reports 0 issues and passes, with the nested package excluded (FR-066).
-- [ ] T119 [US6] Release, with the user's go-ahead at each outward step: open the pull request `004-core-kit` → `main` in `modular-flutter-app-core`, and merge it. Then tag the merge commit `core_kit-v0.1.0` and push the tag. Core gets no `vX.Y.Z` tag, because its package didn't change:
+- [X] T119 [US6] Release, with the user's go-ahead at each outward step: open the pull request `004-core-kit` → `main` in `modular-flutter-app-core`, and merge it. Then tag the merge commit `core_kit-v0.1.0` and push the tag. Core gets no `vX.Y.Z` tag, because its package didn't change:
 
   ```bash
   git -C core switch main && git -C core pull --ff-only && git -C core tag core_kit-v0.1.0 && git -C core push origin core_kit-v0.1.0
@@ -1365,6 +1365,7 @@ The Phase 6 review moved the contract to Foundations, with `onRequest` and `onEr
 - T105: the suite turns off the test binding's HTTP stub to reach the loopback server, and waits out the HTTP client's 3 s keep-alive before each test ends. The `401` case also checks the single retry, with a renewed token.
 - T112: `CoreKitAuthConflictException` compares by value, as the conventions ask of exceptions.
 - T118: `core_kit` has 30 tests and Core 472, all passing, with 0 analyzer and doc issues. Core's `lib/`, `pubspec.yaml`, and `test/` are the same as in `v0.4.0`.
+- T119: [modular-flutter-app-core#6](https://github.com/EugenioTesio/modular-flutter-app-core/pull/6) merged as `5cb3ff8`, tagged `core_kit-v0.1.0`. A new package that depends on the tag resolves `core_kit` 0.1.0 with Core 0.4.0 from the same commit, and analyzes with 0 issues.
 
 **Checkpoint**: `core_kit-v0.1.0` is tagged in Core's repository. A host adds sign-in with 1 dependency change and 1 call (SC-013).
 
@@ -1374,13 +1375,13 @@ The Phase 6 review moved the contract to Foundations, with `onRequest` and `onEr
 
 **Purpose**: pin the auth micro app's release and Core's repository at `core_kit-v0.1.0` in the container, record `core_kit`'s role, and validate the whole feature.
 
-- [ ] T120 On the container's `004-auth-microapp` branch, pin `auth-microapp/` at `v0.1.0` and move `core/` to `core_kit-v0.1.0`. Check that `.gitmodules` lists `auth-microapp` with `branch = main` and has no `core-kit` entry (FR-002, FR-051; quickstart V1):
+- [X] T120 On the container's `004-auth-microapp` branch, pin `auth-microapp/` at `v0.1.0` and move `core/` to `core_kit-v0.1.0`. Check that `.gitmodules` lists `auth-microapp` with `branch = main` and has no `core-kit` entry (FR-002, FR-051; quickstart V1):
 
   ```bash
   git -C auth-microapp checkout v0.1.0 && git -C core checkout core_kit-v0.1.0 && git add auth-microapp core .gitmodules
   ```
 
-- [ ] T121 [P] Add the `core_kit` bullet of [contracts/core-kit.md](contracts/core-kit.md#container-documentation-fr-057) to "Where implementations live" in `CLAUDE.md` (FR-057).
+- [X] T121 [P] Add the `core_kit` bullet of [contracts/core-kit.md](contracts/core-kit.md#container-documentation-fr-057) to "Where implementations live" in `CLAUDE.md` (FR-057).
 - [ ] T122 From a fresh clone of the container, run quickstart V1, V2, V3, V9, and V11 across `auth-microapp/`, `core/packages/core_kit/`, `foundations/`, and `core/`. V1 is US1 scenario 1 at the release pins. `git diff main --stat -- foundations` and `git -C core diff --stat v0.1.0 core_kit-v0.1.0 -- lib pubspec.yaml test` must print nothing (FR-066, SC-011).
 - [ ] T123 With the user's go-ahead, open the container's pull request from `004-auth-microapp`. It contains the new `auth-microapp` submodule, the moved `core` pointer, `.gitmodules`, `CLAUDE.md`, and `specs/004-auth-microapp/`.
 

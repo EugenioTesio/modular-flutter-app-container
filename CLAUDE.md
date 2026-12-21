@@ -58,6 +58,7 @@ Foundations holds contracts and never implements them. Every implementation live
 
 - **Core** implements every contract it gives micro apps: the 12 capabilities, `InterModuleCommunication`, `InjectorAbstraction` (as `InjectorImpl`), and the handlers `ApiCallRequestHandler` and `ApiCallErrorHandler` it passes to API call interceptors.
 - **Micro apps** implement only the contracts they offer: `MicroApp`, `DataEndpointProvider`, `WidgetEndpointProvider`, and `ApiCallInterceptor`, for an interceptor a micro app gives hosts to list in `CoreConfiguration.apiInterceptors`, as the auth micro app does with `apiCallInterceptor`. The implementation stays internal; hosts list the instance as it is, with no adapter.
+- **`core_kit`**, a package of Core's repository in `core/packages/core_kit/`, adapts the auth micro app to Core's host hooks. `.withAuth()` adds the auth micro app, its session stream and sign-in path, a lifecycle watcher (the top-level widget that runs the auth micro app's expiry check on every return to the foreground), and its API call interceptor, last among the API interceptors. Hosts that need sign-in depend on `core_kit` instead of Core.
 - **The App Shell** passes its own vendor-backed implementations, such as `Analytics` over Firebase, through `CoreConfiguration`.
 - **Tests and examples** may hold fakes in `test/` and `example/`.
 
