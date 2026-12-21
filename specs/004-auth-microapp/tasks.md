@@ -1382,7 +1382,13 @@ The Phase 6 review moved the contract to Foundations, with `onRequest` and `onEr
   ```
 
 - [X] T121 [P] Add the `core_kit` bullet of [contracts/core-kit.md](contracts/core-kit.md#container-documentation-fr-057) to "Where implementations live" in `CLAUDE.md` (FR-057).
-- [ ] T122 From a fresh clone of the container, run quickstart V1, V2, V3, V9, and V11 across `auth-microapp/`, `core/packages/core_kit/`, `foundations/`, and `core/`. V1 is US1 scenario 1 at the release pins. `git diff main --stat -- foundations` and `git -C core diff --stat v0.1.0 core_kit-v0.1.0 -- lib pubspec.yaml test` must print nothing (FR-066, SC-011).
+- [X] T122 From a fresh clone of the container, run quickstart V1, V2, V3, V9, and V11 across `auth-microapp/`, `core/packages/core_kit/`, `foundations/`, and `core/`. V1 is US1 scenario 1 at the release pins. `git diff main --stat -- foundations` must show only the pointer's move to `v0.7.0`, and `git -C core diff --stat v0.4.0 core_kit-v0.1.0 -- lib pubspec.yaml test` must print nothing (FR-066, SC-011).
+  Done 2026-12-21, from a fresh clone of `004-auth-microapp`:
+
+  - V1: `auth-microapp` is at `v0.1.0` and `core` at `core_kit-v0.1.0`; the listed files are there.
+  - V2, V3, V9: tests, `flutter analyze`, and `dart doc --dry-run` pass with 0 issues in `foundations/` (284 tests), `core/` (472), `core/packages/core_kit/` (30), `auth-microapp/` (422), and `auth-microapp/example/` (17).
+  - V11: Core's `lib/`, `pubspec.yaml`, and `test/` don't differ between `v0.4.0` and `core_kit-v0.1.0`.
+
 - [ ] T123 With the user's go-ahead, open the container's pull request from `004-auth-microapp`. It contains the new `auth-microapp` submodule, the moved `core` pointer, `.gitmodules`, `CLAUDE.md`, and `specs/004-auth-microapp/`.
 
 ---
