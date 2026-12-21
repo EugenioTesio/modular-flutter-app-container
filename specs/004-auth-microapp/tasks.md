@@ -1178,10 +1178,10 @@ The Phase 6 review moved the contract to Foundations, with `onRequest` and `onEr
 
 ### Setup for User Story 6
 
-- [ ] T094 [US6] Start the feature branch in Core's repository, and add `core_kit`'s folder with its development files ([research R1](research.md#r1-repositories-branches-and-release-order), [R19](research.md#r19-development-files-quality-and-documentation), FR-051):
+- [X] T094 [US6] Start the feature branch in Core's repository, and add `core_kit`'s folder with its development files ([research R1](research.md#r1-repositories-branches-and-release-order), [R19](research.md#r19-development-files-quality-and-documentation), FR-051):
 
   ```bash
-  git -C core switch main && git -C core pull --ff-only && git -C core switch -c 004-auth-microapp
+  git -C core switch main && git -C core pull --ff-only && git -C core switch -c 004-core-kit
   ```
 
   - Create `core/packages/core_kit/` with:
@@ -1201,7 +1201,7 @@ The Phase 6 review moved the contract to Foundations, with `onRequest` and `onEr
 
   - Leave Core's `lib/`, `pubspec.yaml`, and `test/` untouched (FR-066).
 
-- [ ] T095 [US6] Write `core/packages/core_kit/pubspec.yaml` ([contracts/public-surface.md](contracts/public-surface.md#dependencies-pubspecyaml-1), FR-052). The auth micro app's tag exists by now, so no override file is needed:
+- [X] T095 [US6] Write `core/packages/core_kit/pubspec.yaml` ([contracts/public-surface.md](contracts/public-surface.md#dependencies-pubspecyaml-1), FR-052). The auth micro app's tag exists by now, so no override file is needed:
 
   ```yaml
   name: core_kit
@@ -1229,12 +1229,12 @@ The Phase 6 review moved the contract to Foundations, with `onRequest` and `onEr
     yaml: ^3.1.4
   ```
 
-- [ ] T096 [P] [US6] Write `core/packages/core_kit/test/support/core_kit_test_store.dart`: `CoreKitTestStore`, an in-memory `SecureKeyValueStore`. Copy no loopback server: T105 imports Core's own `core/test/support/loopback_server.dart` by relative path, from the same commit ([research R17](research.md#r17-core_kit)). No plugin double is needed: the tests register stores through `CoreConfiguration.overrides` ([research R18](research.md#r18-test-strategy)).
-- [ ] T097 [P] [US6] Write the sample micro apps in `core/packages/core_kit/test/support/`:
+- [X] T096 [P] [US6] Write `core/packages/core_kit/test/support/core_kit_test_store.dart`: `CoreKitTestStore`, an in-memory `SecureKeyValueStore`. Copy no loopback server: T105 imports Core's own `core/test/support/loopback_server.dart` by relative path, from the same commit ([research R17](research.md#r17-core_kit)). No plugin double is needed: the tests register stores through `CoreConfiguration.overrides` ([research R18](research.md#r18-test-strategy)).
+- [X] T097 [P] [US6] Write the sample micro apps in `core/packages/core_kit/test/support/`:
   - `SampleMicroApp`, in `sample_micro_app.dart`. Its `/sample` route requires sign-in and is the initial location. Its screen shows the identity and offers to send `GET /me` and to sign out through `/auth/v1/sign-out`.
   - `SecondSampleMicroApp`, in the same file. It records its context's `session.changes`.
   - `FlakyMicroApp`, in `flaky_micro_app.dart`. Its `initialize` throws on the first call only, for the retry test.
-- [ ] T098 [US6] Write the host's startup and the test host in `core/packages/core_kit/test/support/` (after T096–T097):
+- [X] T098 [US6] Write the host's startup and the test host in `core/packages/core_kit/test/support/` (after T096–T097):
   - `sample_host_startup.dart` is the startup code a host writes. It imports only `package:core_kit/core_kit.dart` and `package:switchable_state_riverpod/switchable_state_riverpod.dart`, so it builds no widget and takes its micro apps and screen builders as parameters (SC-013):
 
     ```dart
@@ -1265,33 +1265,33 @@ The Phase 6 review moved the contract to Foundations, with `onRequest` and `onEr
 
 ### Tests for User Story 6
 
-- [ ] T099 [P] [US6] Write `core/packages/core_kit/test/with_auth/order_test.dart` (K3, US6 scenario 1). A configuration with micro apps `[a, b]`, wrappers `[w1, w2]`, and interceptors `[i1, i2]` becomes data-model.md Configuration after `.withAuth()`: `microApps` `[auth, a, b]`, `sessionChanges` and `signInPath` set, `appWrappers` with the watcher's wrapper first, and `apiInterceptors` `[i1, i2, auth.apiCallInterceptor]`, the auth micro app's interceptor as it is. Every other field is unchanged.
-- [ ] T100 [P] [US6] Write `core/packages/core_kit/test/with_auth/conflicts_test.dart` (K1, K5, US6 scenario 4). Each conflict alone, all three together, and `.withAuth()` called twice each throw `CoreKitAuthConflictException`, whose `conflicts` and `toString` name each one.
-- [ ] T101 [P] [US6] Write `core/packages/core_kit/test/with_auth/data_source_test.dart` (K2, US6 scenario 5). With no data source, the auth micro app uses `AuthDemoRemoteDataSource`; with one given, it uses that one.
-- [ ] T102 [P] [US6] Write `core/packages/core_kit/test/lifecycle/lifecycle_watcher_test.dart`, covering rules LW1–LW4 ([contracts/core-kit.md](contracts/core-kit.md#the-lifecycle-watcher)): a resume runs the check once, pausing, hiding, and inactive run nothing, the child isn't rebuilt, and the listener is disposed.
-- [ ] T103 [P] [US6] Write `core/packages/core_kit/test/integration/guard_test.dart` (US6 scenario 2):
+- [X] T099 [P] [US6] Write `core/packages/core_kit/test/with_auth/order_test.dart` (K3, US6 scenario 1). A configuration with micro apps `[a, b]`, wrappers `[w1, w2]`, and interceptors `[i1, i2]` becomes data-model.md Configuration after `.withAuth()`: `microApps` `[auth, a, b]`, `sessionChanges` and `signInPath` set, `appWrappers` with the watcher's wrapper first, and `apiInterceptors` `[i1, i2, auth.apiCallInterceptor]`, the auth micro app's interceptor as it is. Every other field is unchanged.
+- [X] T100 [P] [US6] Write `core/packages/core_kit/test/with_auth/conflicts_test.dart` (K1, K5, US6 scenario 4). Each conflict alone, all three together, and `.withAuth()` called twice each throw `CoreKitAuthConflictException`, whose `conflicts` and `toString` name each one.
+- [X] T101 [P] [US6] Write `core/packages/core_kit/test/with_auth/data_source_test.dart` (K2, US6 scenario 5). With no data source, the auth micro app uses `AuthDemoRemoteDataSource`; with one given, it uses that one.
+- [X] T102 [P] [US6] Write `core/packages/core_kit/test/lifecycle/lifecycle_watcher_test.dart`, covering rules LW1–LW4 ([contracts/core-kit.md](contracts/core-kit.md#the-lifecycle-watcher)): a resume runs the check once, pausing, hiding, and inactive run nothing, the child isn't rebuilt, and the listener is disposed.
+- [X] T103 [P] [US6] Write `core/packages/core_kit/test/integration/guard_test.dart` (US6 scenario 2):
   - signed out, `/sample` leads to `/auth/sign-in`, and signing in as `ada` reaches `/sample`;
   - signed in, opening `/auth/sign-in` is left by Core's guard (spec Edge Cases).
-- [ ] T104 [P] [US6] Write `core/packages/core_kit/test/integration/session_test.dart`: both sample micro apps' `SessionContext` follow sign-in and sign-out (US6, FR-054).
-- [ ] T105 [P] [US6] Write `core/packages/core_kit/test/integration/token_test.dart`, with Core's `LoopbackServer` as the base address, imported as `'../../../../test/support/loopback_server.dart'` (US6 scenario 3, US4 scenario 1):
+- [X] T104 [P] [US6] Write `core/packages/core_kit/test/integration/session_test.dart`: both sample micro apps' `SessionContext` follow sign-in and sign-out (US6, FR-054).
+- [X] T105 [P] [US6] Write `core/packages/core_kit/test/integration/token_test.dart`, with Core's `LoopbackServer` as the base address, imported as `'../../../../test/support/loopback_server.dart'` (US6 scenario 3, US4 scenario 1):
   - the server receives `Authorization: Bearer demo-at-…`;
   - a host interceptor that sets `Authorization: Bearer host` is overridden;
   - a `401` answer returns `unauthorized` to the sample micro app, and the session stays (spec Edge Cases).
 
   Core's console goes to `dart:developer` through `CoreBootstrap.run`, so this suite can't read the masked "sent" record. Core's own suite proves that interceptor-set headers are masked, and T091 checks it by hand (quickstart V7, step 1).
-- [ ] T106 [P] [US6] Write `core/packages/core_kit/test/integration/resume_test.dart` (US3 scenario 4 through `.withAuth()`):
+- [X] T106 [P] [US6] Write `core/packages/core_kit/test/integration/resume_test.dart` (US3 scenario 4 through `.withAuth()`):
   - set up `AuthDemoRemoteDataSource(delay: Duration.zero, refreshTokenLifetime: const Duration(seconds: 1))`;
   - sign in, let 2 s of real time pass in `tester.runAsync`, then pause and resume through `tester.binding.handleAppLifecycleStateChanged`;
   - expect the sign-in screen, and after signing in again, `/sample`.
-- [ ] T107 [P] [US6] Write `core/packages/core_kit/test/integration/sign_out_test.dart` (US5 scenarios 1 and 5):
+- [X] T107 [P] [US6] Write `core/packages/core_kit/test/integration/sign_out_test.dart` (US5 scenarios 1 and 5):
   - the sample micro app signs out through `/auth/v1/sign-out` and lands on sign-in;
   - `grace` signs in next, and the sample screen shows Grace.
-- [ ] T108 [P] [US6] Write `core/packages/core_kit/test/integration/production_test.dart` (US6 scenario 5): `.withAuth()`, with no test data source registered first, started in production, reaches `onStartupException` with `AuthDemoDataSourceInProductionException`, before the first screen.
-- [ ] T109 [P] [US6] Write `core/packages/core_kit/test/integration/retry_test.dart` (US3 scenario 7). With `[FlakyMicroApp()]`, startup stops after the auth micro app restored. Tapping "Try again" re-runs it, and the session is followed again from its current state:
+- [X] T108 [P] [US6] Write `core/packages/core_kit/test/integration/production_test.dart` (US6 scenario 5): `.withAuth()`, with no test data source registered first, started in production, reaches `onStartupException` with `AuthDemoDataSourceInProductionException`, before the first screen.
+- [X] T109 [P] [US6] Write `core/packages/core_kit/test/integration/retry_test.dart` (US3 scenario 7). With `[FlakyMicroApp()]`, startup stops after the auth micro app restored. Tapping "Try again" re-runs it, and the session is followed again from its current state:
   - signed out leads to the sign-in screen;
   - with a stored session from a previous sign-in, it leads to `/sample`.
-- [ ] T110 [P] [US6] Write `core/packages/core_kit/test/architecture/dependency_rules_test.dart` (FR-052): the runtime dependencies are exactly `flutter`, `core` as the path `../..`, and `auth_microapp` at `v0.1.0`.
-- [ ] T111 [P] [US6] Write `core/packages/core_kit/test/architecture/single_import_test.dart` (SC-013, US6 scenario 6):
+- [X] T110 [P] [US6] Write `core/packages/core_kit/test/architecture/dependency_rules_test.dart` (FR-052): the runtime dependencies are exactly `flutter`, `core` as the path `../..`, and `auth_microapp` at `v0.1.0`.
+- [X] T111 [P] [US6] Write `core/packages/core_kit/test/architecture/single_import_test.dart` (SC-013, US6 scenario 6):
 
   ```dart
   final imports = RegExp(r"^import\s+'([^']+)';", multiLine: true)
@@ -1306,7 +1306,7 @@ The Phase 6 review moved the contract to Foundations, with `onRequest` and `onEr
 
 ### Implementation for User Story 6
 
-- [ ] T112 [P] [US6] Create `CoreKitAuthConflictType` and `CoreKitAuthConflictException` in `core/packages/core_kit/lib/src/exceptions/core_kit_auth_conflict_exception.dart`. The field is data-model.md `CoreKitAuthConflictException.conflicts`, which is never empty. Its `toString` follows [contracts/core-kit.md](contracts/core-kit.md#conflicts):
+- [X] T112 [P] [US6] Create `CoreKitAuthConflictType` and `CoreKitAuthConflictException` in `core/packages/core_kit/lib/src/exceptions/core_kit_auth_conflict_exception.dart`. The field is data-model.md `CoreKitAuthConflictException.conflicts`, which is never empty. Its `toString` follows [contracts/core-kit.md](contracts/core-kit.md#conflicts):
 
   ```dart
   @override
@@ -1320,9 +1320,9 @@ The Phase 6 review moved the contract to Foundations, with `onRequest` and `onEr
   };
   ```
 
-- [ ] T113 [P] [US6] No task: `core_kit` has no interceptor of its own, because `.withAuth()` lists the auth micro app's `ApiCallInterceptor` as it is ([contracts/core-kit.md](contracts/core-kit.md#the-interceptor), T073a–T073c). Mark it done once T115 lists the interceptor directly.
-- [ ] T114 [P] [US6] Create the internal `CoreKitAuthLifecycleWatcher` in `core/packages/core_kit/lib/src/core_kit_auth_lifecycle_watcher.dart`. It has the contract's widget and `wrapperFor`, and the same `State` as T062: it owns an `AppLifecycleListener(onResume: () => unawaited(widget.onResume()))`, disposes it, and its `build` returns `widget.child` (LW1–LW4).
-- [ ] T115 [US6] Implement the `CoreKitAuth` extension in `core/packages/core_kit/lib/src/core_kit_auth.dart` (after T112 and T114), with the dartdoc of [contracts/core-kit.md](contracts/core-kit.md#corekitauth). It follows data-model.md Configuration after `.withAuth()`:
+- [X] T113 [P] [US6] No task: `core_kit` has no interceptor of its own, because `.withAuth()` lists the auth micro app's `ApiCallInterceptor` as it is ([contracts/core-kit.md](contracts/core-kit.md#the-interceptor), T073a–T073c). Mark it done once T115 lists the interceptor directly.
+- [X] T114 [P] [US6] Create the internal `CoreKitAuthLifecycleWatcher` in `core/packages/core_kit/lib/src/core_kit_auth_lifecycle_watcher.dart`. It has the contract's widget and `wrapperFor`, and the same `State` as T062: it owns an `AppLifecycleListener(onResume: () => unawaited(widget.onResume()))`, disposes it, and its `build` returns `widget.child` (LW1–LW4).
+- [X] T115 [US6] Implement the `CoreKitAuth` extension in `core/packages/core_kit/lib/src/core_kit_auth.dart` (after T112 and T114), with the dartdoc of [contracts/core-kit.md](contracts/core-kit.md#corekitauth). It follows data-model.md Configuration after `.withAuth()`:
 
   ```dart
   extension CoreKitAuth on CoreConfiguration {
@@ -1345,17 +1345,26 @@ The Phase 6 review moved the contract to Foundations, with `onRequest` and `onEr
   }
   ```
 
-- [ ] T116 [US6] Write `core/packages/core_kit/lib/core_kit.dart`, with library dartdoc and the four exports of [contracts/public-surface.md](contracts/public-surface.md#exports-libcore_kitdart) (FR-053).
-- [ ] T117 [P] [US6] Write the documentation:
+- [X] T116 [US6] Write `core/packages/core_kit/lib/core_kit.dart`, with library dartdoc and the four exports of [contracts/public-surface.md](contracts/public-surface.md#exports-libcore_kitdart) (FR-053).
+- [X] T117 [P] [US6] Write the documentation:
   - `core/packages/core_kit/README.md` (FR-063): what `core_kit` owns, the host's dependency and the one-call integration from [contracts/core-kit.md](contracts/core-kit.md#a-hosts-dependency), the rule to depend on it in place of `core`, the conflicts, and the default demo with its production refusal;
   - `core/packages/core_kit/CHANGELOG.md`: the `0.1.0` entry, stating the Core and auth micro app versions it builds on;
   - `core/README.md`: a short section, "Sign-in with `core_kit`", that points hosts that need sign-in to `packages/core_kit/` and says to depend on it in place of `core` (FR-053, FR-066).
-- [ ] T118 [US6] Run `flutter analyze && dart doc --dry-run && flutter test` in `core/packages/core_kit/` until there are 0 issues and every suite passes (FR-062, FR-056; quickstart V9). Then run `flutter analyze && flutter test` in `core/`: Core still reports 0 issues and passes, with the nested package excluded (FR-066).
-- [ ] T119 [US6] Release, with the user's go-ahead at each outward step: open the pull request `004-auth-microapp` → `main` in `modular-flutter-app-core`, and merge it. Then tag the merge commit `core_kit-v0.1.0` and push the tag. Core gets no `vX.Y.Z` tag, because its package didn't change:
+- [X] T118 [US6] Run `flutter analyze && dart doc --dry-run && flutter test` in `core/packages/core_kit/` until there are 0 issues and every suite passes (FR-062, FR-056; quickstart V9). Then run `flutter analyze && flutter test` in `core/`: Core still reports 0 issues and passes, with the nested package excluded (FR-066).
+- [ ] T119 [US6] Release, with the user's go-ahead at each outward step: open the pull request `004-core-kit` → `main` in `modular-flutter-app-core`, and merge it. Then tag the merge commit `core_kit-v0.1.0` and push the tag. Core gets no `vX.Y.Z` tag, because its package didn't change:
 
   ```bash
   git -C core switch main && git -C core pull --ff-only && git -C core tag core_kit-v0.1.0 && git -C core push origin core_kit-v0.1.0
   ```
+
+**As built** (2026-12-21), where it differs from the tasks above:
+
+- T094: the branch is `004-core-kit`. Core's `004-auth-microapp` already exists: it is the merged branch of Core `v0.2.0`.
+- T096–T098: `test/support/` also has `sample_screen.dart`, `header_interceptor.dart`, and `core_kit_test_data_source_micro_app.dart`, the micro app that registers the test's data source first. `CoreKitTestHost` pumps 1 ms per turn: a pump with no duration runs no timers, and Core's network client waits on some.
+- T101: `data_source_test.dart` starts Core instead of inspecting the configuration, because the auth micro app registers its data source in `initialize`.
+- T105: the suite turns off the test binding's HTTP stub to reach the loopback server, and waits out the HTTP client's 3 s keep-alive before each test ends. The `401` case also checks the single retry, with a renewed token.
+- T112: `CoreKitAuthConflictException` compares by value, as the conventions ask of exceptions.
+- T118: `core_kit` has 30 tests and Core 472, all passing, with 0 analyzer and doc issues. Core's `lib/`, `pubspec.yaml`, and `test/` are the same as in `v0.4.0`.
 
 **Checkpoint**: `core_kit-v0.1.0` is tagged in Core's repository. A host adds sign-in with 1 dependency change and 1 call (SC-013).
 
