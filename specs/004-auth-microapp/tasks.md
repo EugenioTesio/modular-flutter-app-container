@@ -1389,7 +1389,9 @@ The Phase 6 review moved the contract to Foundations, with `onRequest` and `onEr
   - V2, V3, V9: tests, `flutter analyze`, and `dart doc --dry-run` pass with 0 issues in `foundations/` (284 tests), `core/` (472), `core/packages/core_kit/` (30), `auth-microapp/` (422), and `auth-microapp/example/` (17).
   - V11: Core's `lib/`, `pubspec.yaml`, and `test/` don't differ between `v0.4.0` and `core_kit-v0.1.0`.
 
-- [ ] T123 With the user's go-ahead, open the container's pull request from `004-auth-microapp`. It contains the new `auth-microapp` submodule, the moved `core` pointer, `.gitmodules`, `CLAUDE.md`, and `specs/004-auth-microapp/`.
+- [X] T123 With the user's go-ahead, open the container's pull request from `004-auth-microapp`. It contains the new `auth-microapp` submodule, the moved `core` pointer, `.gitmodules`, `CLAUDE.md`, and `specs/004-auth-microapp/`.
+
+  Done 2026-12-21: [modular-flutter-app-container#13](https://github.com/EugenioTesio/modular-flutter-app-container/pull/13), ready for review. T092's two open checks are listed in it.
 
 ---
 
