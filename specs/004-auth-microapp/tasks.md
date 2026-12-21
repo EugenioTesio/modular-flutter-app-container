@@ -305,8 +305,9 @@ FR-007 limits the domain to itself and Foundations' value types, so it can't log
 
   ```dart
   final class AuthSessionKeeper {
-    AuthSessionKeeper({required StateAdapter stateAdapter});
-    final StateStore<SessionState> sessionState; // stateAdapter.create(const Unauthenticated()); never closed
+    AuthSessionKeeper();                         // since T090a: no adapter
+    void createSessionState(StateAdapter stateAdapter); // first call only: stateAdapter.create(const Unauthenticated())
+    StateStore<SessionState> get sessionState;   // StateError before createSessionState; never closed
     AuthSession? get current;                  // with the tokens; never in a store
     int get epoch;
     Future<void> get restored;                 // read at call time: dispose replaces it
@@ -440,7 +441,7 @@ The user's rule: "entities are the bridge between data models (coming from datas
   - tests: `auth-microapp/test/domain/mappers/` for both mappers, `auth-microapp/test/domain/entities/entity_copy_with_test.dart`, and the model tests compare JSON and fields instead of models.
 
 - [X] T034e In `auth-microapp/`, the third review of 2026-12-16 ("isn't like a app state…", then "Split the keeper"; [research R5](research.md#r5-the-session-stream-replay-on-listen-wait-for-the-restore-never-close)):
-  - `AuthSessionKeeper` takes `required StateAdapter stateAdapter` and holds the published state in `final StateStore<SessionState> sessionState`, made with `stateAdapter.create<SessionState>(const Unauthenticated())` and never closed; its broadcast `changes`, `lastPublished`, and `currentState` are removed;
+  - `AuthSessionKeeper` takes `required StateAdapter stateAdapter` (since T090a, `createSessionState(stateAdapter)` instead, which the auth micro app's `initialize` calls) and holds the published state in `final StateStore<SessionState> sessionState`, made with `stateAdapter.create<SessionState>(const Unauthenticated())` and never closed; its broadcast `changes`, `lastPublished`, and `currentState` are removed;
   - the tokens stay in the private `current`, and the epoch in `epoch`; `detach` leaves the store on `Authenticated` until `publishEnded`;
   - `AuthSessionPublisher` replays `sessionState.value`, then forwards `sessionState.listen`;
   - `switchable_state_bloc` ^0.2.0 joins the development dependencies, and `auth-microapp/test/support/auth_test_state_adapters.dart` holds `AuthTestStateAdapters.riverpod` and `.all`;
@@ -522,7 +523,7 @@ The user's rule: "entities are the bridge between data models (coming from datas
   - use the Structure and the control settings of [contracts/sign-in-screen.md](contracts/sign-in-screen.md#structure): `DsPageScaffold` titled from `AuthLocalizations`, a `SingleChildScrollView` with an `AutofillGroup`, two `DsTextField`s, a tertiary `DsButton` to show or hide the password, and a primary `DsButton` as `primaryAction`;
   - US2 adds the behavior.
 - [X] T042 [US1] Implement `AuthMicroApp` in `auth-microapp/lib/src/auth_micro_app.dart` (after T040–T041; [research R4](research.md#r4-authmicroapp-the-composition-root)), following data-model.md Lifecycle of an `AuthMicroApp`:
-  - the constructor takes `required StateAdapter stateAdapter` and builds the keeper, with its session state store, and the publisher (T034e);
+  - the constructor takes `required StateAdapter stateAdapter` and builds the keeper, with its session state store, and the publisher (T034e). Since T090a it takes no adapter: it builds the keeper and the publisher, and `initialize` reads the adapter from `Injector.I` and makes the store;
   - `sessionChanges` and `signInPath` are ready from construction;
   - `initialize` runs in order:
 
@@ -575,8 +576,8 @@ The user's rule: "entities are the bridge between data models (coming from datas
 
   US4 adds the test-call button and US5 the sign-out button.
 - [X] T046 [US1] Create `ExampleConfiguration` in `auth-microapp/example/lib/example_configuration.dart` and `main()` in `auth-microapp/example/lib/main.dart`, from the contract's `main.dart` split so tests share the configuration ([contracts/example-host.md](contracts/example-host.md#maindart)):
-  - `ExampleConfiguration.stateAdapter` is `const RiverpodStateAdapter()`, given to both the auth micro app and Core;
-  - `ExampleConfiguration.createAuth()` returns `AuthMicroApp(stateAdapter: stateAdapter)`; the auth micro app brings its own demo data source;
+  - `ExampleConfiguration.stateAdapter` is `const RiverpodStateAdapter()`, given to Core only, which registers it in `Injector.I` (T090a);
+  - `ExampleConfiguration.createAuth()` returns `AuthMicroApp()`; the auth micro app brings its own demo data source and reads the adapter from `Injector.I`;
   - `ExampleConfiguration.build({required AppInfoEnvironment environment, required AuthMicroApp auth})` returns `CoreConfiguration(hostType: CoreHostType.example, microApps: [auth, SampleMicroApp()], sessionChanges: auth.sessionChanges, signInPath: auth.signInPath, …)`;
   - the base address is `https://api.auth-example.invalid`;
   - US3 adds the wrapper and US4 the interceptor.
@@ -1092,7 +1093,7 @@ The Phase 6 review moved the contract to Foundations, with `onRequest` and `onEr
 
 **Purpose**: cross-cutting checks for US1–US5 and US7, then the release that `core_kit` pins.
 
-- [ ] T085 [P] Write `auth-microapp/test/privacy/privacy_audit_test.dart` (FR-058–FR-061, SC-005; quickstart V5). It drives every journey the other suites cover on the real Core through `AuthTestHost`, and records `CoreAppLogger.entries`, `CoreAnalytics.events`, `CoreCrashReporter.reports`, the probe's session states and inter-module answers, and the screen's texts:
+- [X] T085 [P] Write `auth-microapp/test/privacy/privacy_audit_test.dart` (FR-058–FR-061, SC-005; quickstart V5). It drives every journey the other suites cover on the real Core through `AuthTestHost`, and records `CoreAppLogger.entries`, `CoreAnalytics.events`, `CoreCrashReporter.reports`, the probe's session states and inter-module answers, and the screen's texts:
   - each sign-in outcome;
   - a renewal, a rotation, and a late renewal;
   - expiry on resume and on a call;
@@ -1102,25 +1103,40 @@ The Phase 6 review moved the contract to Foundations, with `onRequest` and `onEr
   - the endpoint.
 
   Then it searches every recorded output for `demo-pass-1`, `demo-pass-2`, and every issued `demo-at-` and `demo-rt-` token. That covers logs, analytics, crash reports, session states, inter-module answers, on-screen texts, and `toString` of every type in data-model.md. It also searches logs, analytics, crash reports, and messages for each typed username as a whole word. Session states carry the identity by design, so they're left out of that search.
-- [ ] T086 [P] Write `auth-microapp/test/privacy/to_string_test.dart`: `AuthTokenModel`, `AuthTokens`, `AuthSession`, `AuthCredentials`, `AuthException`, and `AuthStoredSessionException` show presence or type only, as data-model.md Shared rules ("No secrets in text") requires.
-- [ ] T087 [P] Finish `auth-microapp/README.md` (FR-063), with these sections:
+  - As built: the audit runs the demo variant on the real Core, with the interceptor listed in `AuthTestHost`. It alternates real and fake time turns (`_Audit.run`), since a future made in the fake zone never completes under `runAsync` alone. A positive control proves the search finds a planted secret. A source scan of `lib/` refuses `print`, `debugPrint`, `dart:developer`, `stdout`, and `stderr`. `test/support/recorded_output.dart` writes out every field of Core's log entries, analytics events, crash reports, and inter-module answers, since those types have no `toString` of their own: the earlier checks that searched their `toString` found nothing to search. The network request records (masked `Authorization`) go through Core's own `dart:developer` log and are covered by Core's tests.
+- [X] T086 [P] Write `auth-microapp/test/privacy/to_string_test.dart`: `AuthTokenModel`, `AuthTokens`, `AuthSession`, `AuthCredentials`, `AuthException`, and `AuthStoredSessionException` show presence or type only, as data-model.md Shared rules ("No secrets in text") requires.
+  - As built: also covers `AuthUserModel`, `AuthStoredSessionModel`, and an `AuthException` that carries an `ApiException` with a body, which prints only the API exception's type.
+- [X] T087 [P] Finish `auth-microapp/README.md` (FR-063), with these sections:
   - what the auth micro app owns;
   - how a host wires it (`core_kit`'s `.withAuth()`, or by hand as in [contracts/auth-micro-app.md](contracts/auth-micro-app.md#wiring-by-a-host));
   - that a host that never runs `checkSessionExpiry` gets no foreground check, and one without the interceptor sends calls without a token;
   - the demo accounts and outcome usernames, from [contracts/remote-data-source.md](contracts/remote-data-source.md#accounts-fr-025);
   - how to run the example, including `--dart-define=AUTH_EXAMPLE_ENVIRONMENT=production`;
   - that a real data source comes later, with the mapping in [contracts/remote-data-source.md](contracts/remote-data-source.md#a-real-backend-later).
-- [ ] T088 [P] Write the `0.1.0` entry in `auth-microapp/CHANGELOG.md`.
-- [ ] T089 Review the dartdoc of every public declaration in `auth-microapp/lib/` against the house style. Then run `flutter analyze && dart doc --dry-run` in `auth-microapp/` and `auth-microapp/example/` until both report 0 issues (FR-062; quickstart V3).
-- [ ] T090 Run `flutter test` in `auth-microapp/` and `auth-microapp/example/`, and quickstart V2, V4, and V5. Every suite must pass, every test must be in Gherkin notation, and every acceptance scenario of US1–US5 and US7 must have a test (SC-009).
+- [X] T088 [P] Write the `0.1.0` entry in `auth-microapp/CHANGELOG.md`.
+- [X] T089 Review the dartdoc of every public declaration in `auth-microapp/lib/` against the house style. Then run `flutter analyze && dart doc --dry-run` in `auth-microapp/` and `auth-microapp/example/` until both report 0 issues (FR-062; quickstart V3).
+  - As built: the review added the missing "This is **not**", "Built-in", and usage paragraphs to `AuthExceptionType`, and "Built-in" to both models. Both packages report 0 issues.
+- [X] T090 Run `flutter test` in `auth-microapp/` and `auth-microapp/example/`, and quickstart V2, V4, and V5. Every suite must pass, every test must be in Gherkin notation, and every acceptance scenario of US1–US5 and US7 must have a test (SC-009).
+  - As built: 417 tests pass in the package and 17 in the example (420 and 17 after T090a). A scan of every test file finds a `// Feature:` header, `Given` groups, and `When …, Then …` tests throughout. Every test task of the story phases is done, and each one named the scenarios it covers.
+- [X] T090a The host's state adapter in `Injector.I`, after the Phase 9 question "can AuthSessionKeeper get the state adapter from the Injector?" and "Make the change" ([research R23](research.md#r23-the-hosts-state-adapter-in-injectori), spec clarifications of 2026-12-21):
+  - Core `v0.4.0`, on the branch `004-state-adapter-in-injector` from `main`: `core_startup.dart` registers `configuration.stateAdapter` with `registerCoreService<StateAdapter>` right after the console; the dartdoc of `InjectorImpl` and `CoreConfiguration.stateAdapter`, the README, the `0.4.0` changelog entry, and `version: 0.4.0`. `test/bootstrap/injector_lifecycle_test.dart` checks that a micro app's `initialize` gets the same adapter, and that an override, an unregister, and a reset keep it, with one warning each;
+  - the auth micro app: `AuthMicroApp({now})`; `AuthSessionKeeper()` with `createSessionState`, which makes the store the first time only; `initialize` reads `Injector.I.get<StateAdapter>()!` and calls it after the production check. `pubspec.yaml` and `example/pubspec.yaml` pin Core `v0.4.0`, with git-ignored `pubspec_overrides.yaml` files pointing to `../core` until the tag exists;
+  - tests: every keeper is `AuthSessionKeeper()..createSessionState(adapter)`; `AuthTestHost.start` takes `stateAdapter`; the keeper tests check the `StateError` and that a second `createSessionState` keeps the first store; `test/support/recording_state_adapter.dart` lets `auth_micro_app_session_test.dart` check that one `SessionState` store is made with the host's adapter across a restart;
+  - the README, the `0.1.0` changelog entry, `auth-microapp/CLAUDE.md`, and the example's docs say the host gives the adapter to Core only, and that the host runs Core `0.4.0` or later;
+  - as built: Core's 472 tests pass; the auth micro app's 420 and the example's 17 pass; `flutter analyze` and `dart doc --dry-run` report 0 issues in all three.
+
 - [ ] T091 Run `auth-microapp/example/` on an iOS simulator and an Android emulator for quickstart V6, V7, and V10, and record the results in the pull request description of `modular-flutter-app-auth-microapp`:
   - the startup summary (US1 scenario 4);
   - SC-001 and SC-002;
   - every error message;
   - renewal, background expiry, sign-out, and switching users;
   - the production refusal.
+  - Done on iOS (iPhone 17 simulator, 2026-12-17); open until an Android emulator is available. Sign-in for both accounts, the wrong-password message, the test call (`noConnectivity`, as the example's address never resolves), a call inside the renewal margin that kept the session, background expiry after the refresh token ran out, sign-out in about 1 s, switching to `grace`, and the production refusal all behaved as specified. The startup summary goes to Core's `dart:developer` log, which `flutter run` doesn't print, so it wasn't read on the device; Core's and the example's tests cover it.
+  - Finding: while the keyboard is open, the "Sign in" button sits behind it. The keyboard's done key on the password field submits, so the form still works.
 - [ ] T092 Run quickstart V8's device checks with `auth-microapp/example/` on both platforms: the restarts (US3 scenarios 1, 2, and 8; SC-003), reinstalling (US3 scenario 6), autofill (US2 scenario 11), a screen reader (US2 scenario 9), and the largest text size (US2 scenario 10, SC-010). Record the results in the pull request description.
+  - Done on iOS (same simulator); open until an Android emulator is available. A cold restart kept the session; a reinstall started signed out; the keyboard offered password autofill and the system asked to save the password; the accessibility tree labels every field and button, and the error is a live region; at the largest text size the form scrolls and every control stays reachable. VoiceOver itself wasn't run.
 - [ ] T093 Release, with the user's go-ahead at each outward step:
+  0. first Core `v0.4.0` (T090a): open the pull request `004-state-adapter-in-injector` → `main` in `modular-flutter-app-core`, merge it, tag `v0.4.0` on the merge commit, and push the tag. Then delete the auth micro app's two `pubspec_overrides.yaml` files, run `flutter pub get` in `auth-microapp/` and `auth-microapp/example/`, and commit the locks, which now resolve Core at `v0.4.0`;
   1. open the pull request `004-auth-microapp` → `main` in `modular-flutter-app-auth-microapp`;
   2. merge it;
   3. tag `v0.1.0` on the merge commit, and push the tag (FR-004).
@@ -1296,7 +1312,7 @@ The Phase 6 review moved the contract to Foundations, with `onRequest` and `onEr
         if (microApps.any((app) => app.id == AuthMicroApp.microAppId)) CoreKitAuthConflictType.authMicroApp,
       };
       if (conflicts.isNotEmpty) throw CoreKitAuthConflictException(conflicts: conflicts); // K1, K5
-      final auth = AuthMicroApp(stateAdapter: stateAdapter); // K2: it registers its own data source
+      final auth = AuthMicroApp(); // K2: it reads the state adapter from Injector.I and registers its own data source
       return copyWith(                                                                      // K3
         microApps: [auth, ...microApps],
         sessionChanges: auth.sessionChanges,

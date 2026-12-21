@@ -53,7 +53,7 @@ The one in-memory holder of the session, created in `AuthMicroApp`'s constructor
 
 | Field | Type | Rules |
 |-------|------|-------|
-| `sessionState` | `StateStore<SessionState>` | Made with the host's `StateAdapter`, starting at `Unauthenticated()`. Holds the published state: the identity, never a token. Only the keeper writes it; `replace` skips a state equal to the one held. Never closed. |
+| `sessionState` | `StateStore<SessionState>` | Made with the host's `StateAdapter`, starting at `Unauthenticated()`, by `createSessionState`, which the auth micro app's first `initialize` calls with the adapter it reads from `Injector.I`; a later call keeps the first store. Read before then, it throws a `StateError`. Holds the published state: the identity, never a token. Only the keeper writes it; `replace` skips a state equal to the one held. Never closed. |
 | `current` | `AuthSession?` | Private, with the tokens. `null` when signed out. |
 | `epoch` | `int` | Starts at 0. Incremented on every sign-in and every end of session. A renewal is valid only under the epoch it started in. |
 | `restored` | `Future<void>` | Completes when `initialize` has restored the session. A new, uncompleted future replaces it on `dispose`. |

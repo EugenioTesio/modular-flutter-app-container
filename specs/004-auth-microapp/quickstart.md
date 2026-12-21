@@ -158,7 +158,7 @@ git diff main --stat -- foundations
 ```
 
 ```bash
-git -C core diff --stat v0.3.0 core_kit-v0.1.0 -- lib pubspec.yaml test
+git -C core diff --stat v0.4.0 core_kit-v0.1.0 -- lib pubspec.yaml test
 ```
 
 ```bash
@@ -167,8 +167,8 @@ cd core && flutter test
 
 **Expect**:
 - The `foundations` diff shows the pointer moving from `v0.5.0` to `v0.7.0`, which only adds `equatable` and the API call interceptor contract. No output from the Core diff.
-- The `core` pointer moves to `core_kit-v0.1.0`. `git -C core diff --stat v0.3.0 core_kit-v0.1.0` lists only `packages/core_kit/`, `analysis_options.yaml`, and `README.md`.
-- Core's own suites pass as they did at `v0.3.0`.
+- The `core` pointer moves to `core_kit-v0.1.0`. `git -C core diff --stat v0.4.0 core_kit-v0.1.0` lists only `packages/core_kit/`, `analysis_options.yaml`, and `README.md`.
+- Core's own suites pass as they did at `v0.4.0`.
 
 ## Traceability
 

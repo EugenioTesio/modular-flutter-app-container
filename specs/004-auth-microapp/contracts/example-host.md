@@ -7,7 +7,7 @@ This contract covers FR-045–FR-050 and SC-001, and User Story 1. The example i
 ```text
 example/
 ├── pubspec.yaml                 # name: auth_microapp_example, publish_to: none
-│                                #   auth_microapp: path ..; core: git v0.3.0; switchable_state_riverpod ^0.2.0
+│                                #   auth_microapp: path ..; core: git v0.4.0; switchable_state_riverpod ^0.2.0
 ├── analysis_options.yaml        # the package's rules
 ├── android/  ios/               # flutter create --platforms=android,ios
 ├── lib/
@@ -29,9 +29,8 @@ Future<void> main() async {
   final environment = AppInfoEnvironment.values.byName(
     const String.fromEnvironment('AUTH_EXAMPLE_ENVIRONMENT', defaultValue: 'development'),
   );
-  const stateAdapter = RiverpodStateAdapter();
-  // The auth micro app brings its own demo data source.
-  final auth = AuthMicroApp(stateAdapter: stateAdapter); // the same adapter Core gets
+  // The auth micro app brings its own demo data source, and reads Core's state adapter from Injector.I.
+  final auth = AuthMicroApp();
   final baseUrl = CoreEnvironmentValues(baseUrl: Uri.parse('https://api.auth-example.invalid'));
 
   await CoreBootstrap.run(
@@ -45,7 +44,7 @@ Future<void> main() async {
       signInPath: auth.signInPath,
       appWrappers: [ExampleAuthLifecycleWatcher.wrapperFor(auth)],
       apiInterceptors: [auth.apiCallInterceptor], // Foundations' ApiCallInterceptor, as it is
-      stateAdapter: stateAdapter,
+      stateAdapter: const RiverpodStateAdapter(), // given to Core only; Core registers it in Injector.I
       initialLocation: SampleMicroApp.homePath,
       notFoundBuilder: ExampleScreens.notFound,
       startupExceptionBuilder: ExampleScreens.startupFailed,

@@ -15,9 +15,9 @@ Every open question in the plan's Technical Context is resolved here. Each entry
   - The auth repository was created on 2026-12-15, after the user approved it. It starts with a `main` that holds only the development files (R19).
   - The feature's work goes on a `004-auth-microapp` branch in the auth repository, and later in Core's repository for `core_kit`, each merged by pull request, as spec 003 did in `core`.
   - Release order:
-    1. Foundations `v0.6.0`, then Core `v0.2.0`, which only deliver Equatable ([R21](#r21-entities-models-and-mappers-equatable-through-foundations)), then Foundations `v0.7.0` and Core `v0.3.0`, which add and run the API call interceptor contract ([R22](#r22-the-api-call-interceptor-contract-in-foundations));
+    1. Foundations `v0.6.0`, then Core `v0.2.0`, which only deliver Equatable ([R21](#r21-entities-models-and-mappers-equatable-through-foundations)), then Foundations `v0.7.0` and Core `v0.3.0`, which add and run the API call interceptor contract ([R22](#r22-the-api-call-interceptor-contract-in-foundations)), then Core `v0.4.0`, which registers the host's state adapter in `Injector.I` ([R23](#r23-the-hosts-state-adapter-in-injectori));
     2. `auth_microapp` `v0.1.0`, once its tests and its example pass;
-    3. `core_kit-v0.1.0`, a tag on Core's `main` once `core_kit`'s pull request merges. Core's package doesn't change after `v0.3.0`, so `core_kit` gets no Core release of its own;
+    3. `core_kit-v0.1.0`, a tag on Core's `main` once `core_kit`'s pull request merges. Core's package doesn't change after `v0.4.0`, so `core_kit` gets no Core release of its own;
     4. the container, in one pull request on `004-auth-microapp`: the `foundations` pointer at `v0.7.0`, the `auth-microapp` submodule at its release commit, the `core` pointer moved to `core_kit-v0.1.0`, and the `CLAUDE.md` change (R20).
 - **Rationale**:
   - The submodule path follows the existing `home-microapp`, `accounts-microapp`, and `transfers-microapp`.
@@ -38,12 +38,12 @@ Every open question in the plan's Technical Context is resolved here. Each entry
 
   | Package | Runtime dependencies | Development dependencies |
   |---------|----------------------|--------------------------|
-  | `auth_microapp` | `flutter` (SDK), `foundations` by git tag `v0.7.0` | `flutter_test`, `flutter_lints` ^6.0.0, `fake_async` ^1.3.3, `yaml` ^3.1.4, `core` by git tag `v0.3.0` (the host the tests start), `switchable_state_riverpod` ^0.2.0, `switchable_state_bloc` ^0.2.0 (the keeper and publisher tests also run on Cubit, R5) |
-  | `auth_microapp` example | `auth_microapp` by path (`..`), `core` by git tag `v0.3.0`, `switchable_state_riverpod` ^0.2.0 | `flutter_test`, `flutter_lints` |
+  | `auth_microapp` | `flutter` (SDK), `foundations` by git tag `v0.7.0` | `flutter_test`, `flutter_lints` ^6.0.0, `fake_async` ^1.3.3, `yaml` ^3.1.4, `core` by git tag `v0.4.0` (the host the tests start), `switchable_state_riverpod` ^0.2.0, `switchable_state_bloc` ^0.2.0 (the keeper and publisher tests also run on Cubit, R5) |
+  | `auth_microapp` example | `auth_microapp` by path (`..`), `core` by git tag `v0.4.0`, `switchable_state_riverpod` ^0.2.0 | `flutter_test`, `flutter_lints` |
   | `core_kit` | `flutter` (SDK), `core` by path (`../..`), `auth_microapp` by git tag `v0.1.0` | `flutter_test`, `flutter_lints`, `fake_async`, `yaml`, `switchable_state_riverpod` |
   | a host that needs sign-in | `core_kit` by git, with `path: packages/core_kit` and a `core_kit-vX.Y.Z` ref, in place of `core` | |
 
-  - `foundations` `v0.5.0` and `core` `v0.1.0` exist on GitHub (checked 2026-12-14). Core pins the same Foundations tag, so one copy resolves everywhere. On 2026-12-16 both move, to `v0.6.0` and `v0.2.0`, to deliver Equatable (R21), and on 2026-12-17 again, to `v0.7.0` and `v0.3.0`, for the API call interceptor contract (R22). Until those tags exist, git-ignored `pubspec_overrides.yaml` files point Core to `../foundations`, and the auth micro app and its example to the Foundations and Core checkouts beside them.
+  - `foundations` `v0.5.0` and `core` `v0.1.0` exist on GitHub (checked 2026-12-14). Core pins the same Foundations tag, so one copy resolves everywhere. On 2026-12-16 both move, to `v0.6.0` and `v0.2.0`, to deliver Equatable (R21), and on 2026-12-17 again, to `v0.7.0` and `v0.3.0`, for the API call interceptor contract (R22). On 2026-12-21 Core moves once more, to `v0.4.0`, to give micro apps the host's state adapter (R23). Until those tags exist, git-ignored `pubspec_overrides.yaml` files point Core to `../foundations`, and the auth micro app and its example to the Foundations and Core checkouts beside them.
   - `core_kit` reaches Core by path, `../..`, so it always builds against the Core of its own commit. A host that depends on `core_kit` by git gets that Core with it: pub resolves the path inside the same repository and ref (checked with `dart pub get` on 2026-12-15).
   - A host that also depends on `core` at its own tag fails to resolve, because pub sees two sources for `core` (checked on 2026-12-15). So a host depends on one or the other (FR-053).
   - Until `auth_microapp` `v0.1.0` exists, `core_kit` develops against a git-ignored `pubspec_overrides.yaml` that points `auth_microapp` to `../../../auth-microapp`, as Core did with Foundations (spec 003 R2). Core's `.gitignore` already ignores that file at any depth. The release removes nothing from `pubspec.yaml`; the override file is never committed.
@@ -91,7 +91,7 @@ Every open question in the plan's Technical Context is resolved here. Each entry
 
 - **Decision**:
   - `final class AuthMicroApp implements MicroApp`, constructed by the host before Core starts:
-    - `AuthMicroApp({required StateAdapter stateAdapter, DateTime Function() now = DateTime.now})`. `stateAdapter` is the host's, the one it gives Core; the keeper makes its session state store with it (R5). The host passes no data source (FR-009);
+    - `AuthMicroApp({DateTime Function() now = DateTime.now})`. It takes no state adapter: `initialize` reads the one the host gives Core from `Injector.I`, where Core `v0.4.0` registers it, and the keeper makes its session state store with it (R5, R23). The host passes no data source (FR-009);
     - `static const microAppId = 'auth'` and `static const signInRoutePath = '/auth/sign-in'`.
   - It builds the long-lived parts in its constructor, so a host can read them before `CoreBootstrap.run`: the session keeper with its session state store, the publisher's stream, and the API call interceptor. It builds the parts that need the context in `initialize`, which reads `Injector.I.get<MicroAppContext>(instanceName: microAppId)!`.
   - The four pieces a host passes to Core, in Flutter and Foundations types only (FR-012):
@@ -130,7 +130,7 @@ Every open question in the plan's Technical Context is resolved here. Each entry
     2. adds the state held in the keeper's session state store, `Authenticated(identity)` or `Unauthenticated()`;
     3. forwards every later change of that store, through the store's `listen`, until the listener cancels.
   - The keeper is split in two (user, 2026-12-16: "Split the keeper"):
-    - **The published state** is `sessionState`, a `StateStore<SessionState>` that the keeper makes with the host's adapter, `stateAdapter.create<SessionState>(const Unauthenticated())`, and owns for the auth micro app's whole life, never closing it. It holds the identity and no token. Only the keeper writes it; auth screens may `watch` or `select` it.
+    - **The published state** is `sessionState`, a `StateStore<SessionState>` that the keeper makes with the host's adapter, `stateAdapter.create<SessionState>(const Unauthenticated())`, in `createSessionState`, the first time the auth micro app initializes (R23). It owns the store for the auth micro app's whole life, never closing it; read before `createSessionState`, `sessionState` throws a `StateError`, and everything that reads it waits for the restore first. It holds the identity and no token. Only the keeper writes it; auth screens may `watch` or `select` it.
     - **The tokens and the epoch** stay plain private fields of the keeper: `current`, with the tokens, and `epoch`, which discards late renewals (R8).
     - `detach` clears `current` without writing the store, so the store keeps `Authenticated` until `publishEnded` writes `Unauthenticated`. `completeRestore` writes the restored state into the store before it completes `restored`.
   - The stream never closes, not even on `dispose`. Core treats the end of the stream as a warning (session rule S5 of spec 003), so closing it would print a spurious warning at every teardown.
@@ -361,7 +361,7 @@ Every open question in the plan's Technical Context is resolved here. Each entry
   - `example/` is a Flutter app for Android and iOS, created with `flutter create --platforms=android,ios`. Its `pubspec.yaml` is as in R2.
   - `lib/main.dart`:
     - reads the environment from `--dart-define=AUTH_EXAMPLE_ENVIRONMENT=development|staging|production`, development by default;
-    - creates `AuthMicroApp(stateAdapter: stateAdapter)`, with the same `RiverpodStateAdapter` it gives Core. The auth micro app brings its own demo data source, with 60-second access tokens and 5-minute refresh tokens (R4);
+    - creates `AuthMicroApp()`, with no arguments, and gives its `RiverpodStateAdapter` to Core only; the auth micro app reads it from `Injector.I` (R23). The auth micro app brings its own demo data source, with 60-second access tokens and 5-minute refresh tokens (R4);
     - runs `CoreBootstrap.run` with `CoreHostType.example`. It wires the auth micro app the way `.withAuth()` does: first in `microApps`, its stream and sign-in path, `ExampleAuthLifecycleWatcher.wrapperFor(auth)` first in `appWrappers`, and `auth.apiCallInterceptor`, as it is, as the only entry of `apiInterceptors` (FR-047, R22). It passes no telemetry implementations (FR-046).
   - `environmentValues` gives every environment `CoreEnvironmentValues(baseUrl: Uri.parse('https://api.auth-example.invalid'))`. The `.invalid` top-level domain never resolves, so the test call reaches no server and shows a `noConnectivity` exception, after Core has logged the call with its `Authorization` header masked (FR-048, FR-050).
   - `lib/sample/`: `SampleMicroApp` (id `sample`), with one route, `/sample`, that needs sign-in and is the initial location. The screen shows the identity from its session context, sends `GET /me` through its API client and shows the outcome, and signs out by requesting `/auth/v1/sign-out` (FR-048).
@@ -379,7 +379,7 @@ Every open question in the plan's Technical Context is resolved here. Each entry
   - `lib/core_kit.dart` re-exports `package:core/core.dart` and `package:auth_microapp/auth_microapp.dart` unchanged, and exports `CoreKitAuth` and `CoreKitAuthConflictException` (FR-053). Core already re-exports Foundations, so one import gives a host everything.
   - `extension CoreKitAuth on CoreConfiguration` adds `CoreConfiguration withAuth()`:
     1. collects the conflicts: `sessionChanges != null`, `signInPath != null`, or a micro app with id `auth`. If there are any, it throws `CoreKitAuthConflictException` naming each one. Calling `.withAuth()` twice is caught by the same rules;
-    2. creates `AuthMicroApp(stateAdapter: stateAdapter)`, with the configuration's own state adapter. The auth micro app brings its own data source (R4);
+    2. creates `AuthMicroApp()`, with no arguments. The auth micro app reads the configuration's state adapter from `Injector.I` (R23), and brings its own data source (R4);
     3. returns `copyWith(...)` with:
        - `microApps: [auth, ...microApps]`;
        - `sessionChanges: auth.sessionChanges` and `signInPath: auth.signInPath`;
@@ -436,11 +436,11 @@ Every open question in the plan's Technical Context is resolved here. Each entry
 - **Decision**: in the container, on `004-auth-microapp`:
   - `git submodule add -b main <url> auth-microapp`, pinned to its `v0.1.0` commit (FR-002);
   - the `foundations` pointer moved from `v0.5.0` to `v0.7.0` (R21, R22);
-  - the `core` pointer moved from `v0.1.0` to `core_kit-v0.1.0` (FR-051). Core's package at that commit is the one released as `v0.3.0`;
+  - the `core` pointer moved from `v0.1.0` to `core_kit-v0.1.0` (FR-051). Core's package at that commit is the one released as `v0.4.0`;
   - in `CLAUDE.md`'s "Where implementations live", a bullet saying that `core_kit`, in `core/packages/core_kit/`, adapts the auth micro app to Core's host hooks through `.withAuth()` (FR-057), and `ApiCallInterceptor` among the contracts a micro app may implement (R22);
   - spec 004's files.
 
-  Foundations changes only to deliver Equatable and the API call interceptor contract. Core's `lib/`, `pubspec.yaml`, and `test/` don't change between `v0.3.0` and `core_kit-v0.1.0` (FR-066, SC-011).
+  Foundations changes only to deliver Equatable and the API call interceptor contract, and Core also to register the host's state adapter in `Injector.I` (R23). Core's `lib/`, `pubspec.yaml`, and `test/` don't change between `v0.4.0` and `core_kit-v0.1.0` (FR-066, SC-011).
 - **Rationale**: the container only records which released commits make up the product.
 
 ## R21. Entities, models, and mappers, Equatable through Foundations
@@ -493,3 +493,19 @@ Every open question in the plan's Technical Context is resolved here. Each entry
   - A base class with pass-through methods, like Dio's `Interceptor`. Rejected by the user: Foundations would hold implementation code.
   - Keeping `CoreApiInterceptor` in Core, with an adapter in `core_kit` and the example. Replaced by the user.
   - An interceptor that sends the retry itself, as Dio's do with `dio.fetch`. Rejected: an interceptor never holds the caller's client, and a call sent through the auth micro app's own client would carry the wrong owner.
+
+## R23. The host's state adapter in `Injector.I`
+
+- **Decision** (user, 2026-12-21, Phase 9: "can AuthSessionKeeper get the state adapter from the Injector?", then "Make the change"):
+  - Core `v0.4.0` registers `CoreConfiguration.stateAdapter` in `Injector.I`, unnamed, with `registerCoreService`, before any micro app initializes. Like Core's own services, it survives `reset`, and a micro app's override or unregister has no effect and logs a warning that names only the type. Nothing else in Core changes, so `v0.4.0` is compatible with `v0.3.0`.
+  - `AuthMicroApp()` takes no state adapter. Its `initialize` reads `Injector.I.get<StateAdapter>()!` right after its context, and passes it to `AuthSessionKeeper.createSessionState`. That makes the session state store the first time only: a later `initialize`, after a restart or a retry, keeps the first store and its listeners.
+  - The keeper still exists from the constructor, because hosts read `sessionChanges`, `signInPath`, and `apiCallInterceptor` before Core starts. Its `sessionState` throws a `StateError` before `createSessionState`. Only the keeper and the publisher read it, and both wait for `restored`, which completes inside `initialize`, after the store exists.
+  - The auth micro app's host runs Core `0.4.0` or later. Its tests and its example pin Core `v0.4.0`. `AuthTestHost.start` takes the host's adapter, and a test with a recording adapter checks that the auth micro app makes exactly one `SessionState` store with it across a restart.
+- **Rationale**:
+  - The host gives the adapter once, to Core, and can no longer give the auth micro app a different one from Core's.
+  - The example and `.withAuth()` create the auth micro app with no arguments.
+  - Any micro app that makes its own state stores reads the host's adapter the same way.
+- **Alternatives considered**:
+  - Keeping the constructor parameter. Replaced by the user.
+  - Registering the adapter with `registerSingleton`: a micro app could replace or remove the host's adapter for everyone. Rejected.
+  - Creating the keeper inside `initialize`: `sessionChanges` and `apiCallInterceptor` are read before Core starts, so they would have no keeper to delegate to. Rejected.

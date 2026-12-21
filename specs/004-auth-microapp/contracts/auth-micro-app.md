@@ -11,16 +11,10 @@ final class AuthMicroApp implements MicroApp {
   /// Creates the auth micro app.
   ///
   /// Parameters:
-  /// * [stateAdapter] - The host's state adapter, the one it gives Core. The
-  ///   auth micro app makes its session state store with it, and keeps the
-  ///   tokens out of every store.
   /// * [now] - Optional source of the current time; defaults to
   ///   [DateTime.now]. Tests pass a controlled one, which the demo data
   ///   source also uses.
-  AuthMicroApp({
-    required StateAdapter stateAdapter,
-    DateTime Function() now = DateTime.now,
-  });
+  AuthMicroApp({DateTime Function() now = DateTime.now});
 
   /// Identifier of the auth micro app: `auth`.
   static const String microAppId = 'auth';
@@ -57,12 +51,11 @@ The auth micro app declares no other route. Core's checks pass: the route at `si
 ### Wiring by a host
 
 ```dart
-const stateAdapter = RiverpodStateAdapter(); // the host's choice
-final auth = AuthMicroApp(stateAdapter: stateAdapter); // it brings its own data source
+final auth = AuthMicroApp(); // it brings its own data source, and reads Core's state adapter
 
 CoreConfiguration(
   // …
-  stateAdapter: stateAdapter,                         // the same adapter
+  stateAdapter: const RiverpodStateAdapter(),         // the host's choice, given to Core only
   microApps: [auth, ...others],                       // first
   sessionChanges: auth.sessionChanges,
   signInPath: auth.signInPath,
@@ -79,6 +72,7 @@ CoreConfiguration(
 |---|------|-------------|
 | L1 | `initialize` reads its context as `Injector.I.get<MicroAppContext>(instanceName: 'auth')!`, and uses only its capabilities: the secure store, the logger, analytics, the crash reporter, app information, and, for a real data source, the API client. | FR-006 |
 | L1a | `initialize` registers the auth micro app's data source, `final authRemoteDataSource = Injector.I.registerSingleton<AuthRemoteDataSource>(…, instanceName: 'auth')`: for now an `AuthDemoRemoteDataSource` with 60-second access tokens, 5-minute refresh tokens, and the micro app's `now`. When a data source is already registered there, registering does nothing and returns that one (Core's `InjectorImpl`). `initialize` passes the returned instance to the repository; there is no separate `get`. A test that needs another data source registers it under `auth` before the auth micro app initializes, from a test-only micro app listed first. Each start of Core makes a new `Injector.I`, so that micro app registers it again on a restart or a retry. | FR-009 |
+| L1b | `initialize` reads the host's state adapter as `Injector.I.get<StateAdapter>()!`, unnamed, which Core registers from `v0.4.0` on, and gives it to the keeper's `createSessionState` after the production check (L2). The keeper makes the session state store with it the first time; a later `initialize`, after a restart or a retry, keeps that store and its listeners. The host gives the adapter to Core only. | FR-033 |
 | L2 | When `appInfo.environment` is `production` and the registered data source is an `AuthDemoRemoteDataSource`, `initialize` throws `AuthDemoDataSourceInProductionException` before it touches any store. Until a real data source exists, that is every production start. Core's startup stops, and its "startup failed" screen shows the exception's message in non-release builds. | FR-031, US1 scenario 5, US6 scenario 5 |
 | L3 | `initialize` restores the session from the secure store only, with no network call, and completes the keeper's restore. The first state reaches the listener within 1 second of `initialize` starting. | FR-034, SC-004 |
 | L4 | A restore that finds an unreadable, incomplete, or unknown-format value, or an expired refresh token, deletes it, starts signed out, and logs a warning that names the cause without any value. | FR-034, US3 scenarios 2–3 |

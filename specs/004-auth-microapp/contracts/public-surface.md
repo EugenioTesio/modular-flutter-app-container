@@ -28,7 +28,7 @@ The library doesn't re-export Foundations: a host gets Foundations from Core or 
 | dev | `flutter_lints` | ^6.0.0 | lints |
 | dev | `fake_async` | ^1.3.3 | delays and timers in tests |
 | dev | `yaml` | ^3.1.4 | the dependency check reads `pubspec.yaml` |
-| dev | `core` | git, tag `v0.3.0` | the host the tests start; no file under `lib/` imports it |
+| dev | `core` | git, tag `v0.4.0` | the host the tests start; no file under `lib/` imports it |
 | dev | `switchable_state_riverpod` | ^0.2.0 | the adapter the screen tests run on |
 
 `test/architecture/dependency_rules_test.dart` fails when `dependencies` holds anything but `flutter` and `foundations` (Core under `dev_dependencies` is allowed), or when a file under `lib/` imports `package:core`, `package:core_kit`, or another micro app (FR-005, SC-006). `test/architecture/layer_rules_test.dart` checks the layers of [research R3](../research.md#r3-clean-architecture-layout-and-the-test-that-enforces-it).
@@ -130,7 +130,8 @@ Foundations and Core's package change only to deliver Equatable and the API call
 - Foundations `v0.6.0` adds `equatable: 3.0.0`, pinned exactly and re-exported unchanged;
 - Core `v0.2.0` moves its Foundations pin to `v0.6.0`, and its `lib/` doesn't change;
 - Foundations `v0.7.0` adds `ApiCallInterceptor`, `ApiCallRequestHandler`, `ApiCallErrorHandler`, and `ApiCall`;
-- Core `v0.3.0` moves its Foundations pin to `v0.7.0`, runs those interceptors with `onError` and one retry, and removes `CoreApiInterceptor` and `CoreApiCall`. Nothing in its `lib/`, `pubspec.yaml`, or `test/` changes between `v0.3.0` and `core_kit-v0.1.0`;
+- Core `v0.3.0` moves its Foundations pin to `v0.7.0`, runs those interceptors with `onError` and one retry, and removes `CoreApiInterceptor` and `CoreApiCall`;
+- Core `v0.4.0` registers `CoreConfiguration.stateAdapter` in `Injector.I`, unnamed, as one of its own services, which micro apps read and can't override or unregister. Nothing in its `lib/`, `pubspec.yaml`, or `test/` changes between `v0.4.0` and `core_kit-v0.1.0`;
 - Core's repository gains `packages/core_kit/`, `packages/**` in its `analysis_options.yaml` excludes, and a `README.md` section that points hosts to `core_kit`.
 
 The container's `foundations` pointer moves to `v0.7.0`, and its `core` pointer to `core_kit-v0.1.0`.
